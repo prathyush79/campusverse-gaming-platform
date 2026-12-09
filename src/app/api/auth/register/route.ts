@@ -1,4 +1,4 @@
-import { eq, or } from "drizzle-orm";
+import { count, eq, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { AVATAR_IDS } from "@/lib/constants";
@@ -31,22 +31,28 @@ export async function POST(req: Request) {
     .limit(1);
   if (dupe) return bad("That email or username is already registered.", 409);
 
-  const [user] = await db
-    .insert(users)
-    .values({
-      email,
-      passwordHash: hashPassword(password),
-      username,
-      displayName,
-      avatar,
-      collegeId: null,
-      departmentId: null,
-      role: "student",
-      verification: "unverified",
-      verifyMethod: null,
-      emailVerifyHash: null,
-    })
-    .returning();
+  const user = await db.transaction(async (tx) => {
+    // Serialize the first-user check so concurrent registrations cannot both become admins.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('campusverse:first-user'))`);
+    const [{ n }] = await tx.select({ n: count() }).from(users);
+    const [created] = await tx
+      .insert(users)
+      .values({
+        email,
+        passwordHash: hashPassword(password),
+        username,
+        displayName,
+        avatar,
+        collegeId: null,
+        departmentId: null,
+        role: n === 0 ? "admin" : "student",
+        verification: "unverified",
+        verifyMethod: null,
+        emailVerifyHash: null,
+      })
+      .returning();
+    return created;
+  });
 
   await createSession(user.id);
   return Response.json({ ok: true, verification: user.verification });
