@@ -99,7 +99,7 @@ export async function requireUser(): Promise<User> {
   return u;
 }
 
-export const isVerified = (u: User) => u.verification === "verified" && !!u.collegeId;
+export const isVerified = (u: User) => u.role === "admin" || (u.verification === "verified" && !!u.collegeId);
 export const isAdmin = (u: User) => u.role === "admin" || u.role === "college_admin";
 
 const hits = new Map<string, number[]>();

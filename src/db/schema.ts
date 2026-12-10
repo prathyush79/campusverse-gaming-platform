@@ -64,7 +64,10 @@ export const users = pgTable(
     cricketRanked: integer("cricket_ranked").notNull().default(0),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [index("users_college_idx").on(t.collegeId)],
+  (t) => [
+    index("users_college_idx").on(t.collegeId),
+    uniqueIndex("users_one_platform_admin").on(t.role).where(sql`${t.role} = 'admin'`),
+  ],
 );
 
 export const sessions = pgTable("sessions", {

@@ -33,12 +33,13 @@ function Icon({ name, active }: { name: string; active: boolean }) {
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" || path.startsWith("/play") : path.startsWith(href));
 
-export function BottomNav({ badge }: { badge: number }) {
+export function BottomNav({ badge, admin }: { badge: number; admin: boolean }) {
   const path = usePathname();
+  const items = admin ? [...ITEMS, { href: "/admin", label: "Admin", icon: "admin" }] : ITEMS;
   return (
     <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/95 backdrop-blur md:hidden">
       <ul className="mx-auto flex max-w-xl">
-        {ITEMS.map((i) => {
+        {items.map((i) => {
           const on = isActive(path, i.href);
           return (
             <li key={i.href} className="flex-1">

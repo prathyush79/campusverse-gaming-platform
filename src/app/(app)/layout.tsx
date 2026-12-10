@@ -31,11 +31,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       <SideNav badge={badge} admin={user.role === "admin" || user.role === "college_admin"} />
       <div className="min-w-0 flex-1 pb-28 md:pb-10">
         <div className="mx-auto w-full max-w-3xl px-4 pt-5 md:px-8 md:pt-8">
-          {user.verification !== "verified" && <VerificationBanner status={user.verification} method={user.verifyMethod} college={college} />}
+          {user.role !== "admin" && user.verification !== "verified" && <VerificationBanner status={user.verification} method={user.verifyMethod} college={college} />}
           {children}
         </div>
       </div>
-      <BottomNav badge={badge} />
+      <BottomNav badge={badge} admin={user.role === "admin" || user.role === "college_admin"} />
     </div>
   );
 }
