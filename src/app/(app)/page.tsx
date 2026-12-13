@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { ChallengeList } from "@/components/ChallengeList";
 import { MatchRow } from "@/components/MatchRow";
+import { CommunityPreview } from "@/components/CommunityPreview";
 import { QuickMatchButton } from "@/components/QuickMatchButton";
 import { ACHIEVEMENTS, levelProgress } from "@/lib/constants";
 import { getCurrentGuest, getCurrentUser, isVerified, requireUser } from "@/lib/server/auth";
@@ -14,16 +15,16 @@ function GuestHome({ name }: { name: string }) {
     <div className="space-y-8 rise">
       <header className="glass-hero overflow-hidden">
         <div className="relative z-10 max-w-xl">
-          <p className="eyebrow">WELCOME TO CAMPUSVERSE</p>
+          <p className="eyebrow">FIASCO · YOUR CAMPUS. YOUR CHAOS. YOUR WORLD.</p>
           <h1 className="h-display mt-3 text-5xl leading-[0.92] md:text-7xl">YOUR CAMPUS.<br /><span className="text-lime">YOUR GAMES.</span></h1>
           <p className="mt-5 max-w-md text-lg text-white/70">Jump into Chess and Hand Cricket now. No registration wall, no college gatekeeping — just play.</p>
           <div className="mt-7 flex flex-wrap gap-3"><Link href="/play/chess" className="btn btn-primary">Play as {name}</Link><Link href="/register" className="btn btn-ghost">Create account</Link><Link href="/login" className="btn btn-ghost">Log in</Link></div>
         </div>
-        <div className="hero-orb hero-orb-one" /><div className="hero-orb hero-orb-two" />
       </header>
       <section><div className="mb-3 flex items-end justify-between"><div><p className="eyebrow">EXPLORE THE UNIVERSE</p><h2 className="h-display mt-1 text-3xl">Choose your arena</h2></div><span className="chip">Guest access enabled</span></div>
         <div className="grid gap-4 sm:grid-cols-2"><Link href="/play/chess" className="game-card game-card-emerald"><span className="game-glyph">♞</span><p className="chip">COMPUTER · PRACTICE</p><h3 className="h-display mt-10 text-4xl">CHESS</h3><p className="mt-2 max-w-xs text-white/70">Server-inspired board play, legal moves and a focused mobile layout.</p><span className="mt-6 inline-block font-black text-lime">Enter arena →</span></Link><Link href="/play/cricket" className="game-card game-card-violet"><span className="game-glyph">🏏</span><p className="chip">COMPUTER · PRACTICE</p><h3 className="h-display mt-10 text-4xl">HAND CRICKET</h3><p className="mt-2 max-w-xs text-white/70">Read the bowler, pick your number and build your innings.</p><span className="mt-6 inline-block font-black text-violet">Enter arena →</span></Link></div>
       </section>
+      <CommunityPreview />
       <section className="grid gap-4 md:grid-cols-3"><div className="glass-panel"><p className="eyebrow">GUEST MODE</p><h3 className="mt-2 text-xl font-black">Play immediately</h3><p className="mt-2 text-sm text-muted">Your temporary identity lasts for 12 hours and never enters competitive rankings.</p></div><div className="glass-panel"><p className="eyebrow">WHEN READY</p><h3 className="mt-2 text-xl font-black">Keep your progress</h3><p className="mt-2 text-sm text-muted">Create an account later for history, XP, friends, ratings and achievements.</p></div><div className="glass-panel"><p className="eyebrow">CONNECTED PLAY</p><h3 className="mt-2 text-xl font-black">Meet other players</h3><p className="mt-2 text-sm text-muted">Casual rooms can be shared across colleges; ranked play stays account-only.</p></div></section>
     </div>
   );
@@ -46,7 +47,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   return (
     <div className="space-y-7 rise">
       {verified === "1" && <p className="rounded-xl border border-lime/40 bg-lime/10 px-4 py-3 font-bold text-lime">Email verified — college features unlocked!</p>}
-      {verified === "0" && <p className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 font-bold text-red-300">That verification link is invalid or already used.</p>}
+      {verified === "0" && <p className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 font-bold text-violet-200">That verification link is invalid or already used.</p>}
 
       <header className="flex items-center gap-4">
         <Link href="/profile">
@@ -62,7 +63,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <section className="card-forest">
         <div className="flex items-end justify-between">
           <div>
-            <p className="label !mb-1">Campusverse level</p>
+            <p className="label !mb-1">FIASCO level</p>
             <p className="h-display text-5xl text-lime">{lv.level}</p>
           </div>
           <p className="text-sm font-bold text-white/70">
@@ -111,6 +112,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </Link>
         </div>
       </section>
+
+      <CommunityPreview />
 
       <section>
         <h2 className="mb-3 text-sm font-black uppercase tracking-[0.2em] text-muted">Quick Match</h2>

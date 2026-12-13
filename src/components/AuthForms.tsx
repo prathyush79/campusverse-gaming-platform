@@ -13,7 +13,7 @@ function Shell({ title, sub, children }: { title: string; sub: string; children:
       <div className="mb-8">
         <div className="mb-5 flex items-center gap-3">
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-lime text-2xl font-black text-black">C</span>
-          <span className="h-display text-2xl">CAMPUSVERSE</span>
+          <span className="h-display text-2xl">FIASCO</span>
         </div>
         <h1 className="h-display text-4xl">{title}</h1>
         <p className="mt-2 text-muted">{sub}</p>
@@ -24,7 +24,7 @@ function Shell({ title, sub, children }: { title: string; sub: string; children:
 }
 
 const ErrorBox = ({ msg }: { msg: string | null }) =>
-  msg ? <p className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm font-semibold text-red-300">{msg}</p> : null;
+  msg ? <p className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm font-semibold text-violet-200">{msg}</p> : null;
 
 export function LoginForm() {
   const router = useRouter();
@@ -95,7 +95,7 @@ export function RegisterForm() {
               router.refresh();
             }}
           >
-            Enter Campusverse
+            Enter FIASCO
           </button>
         </div>
       </Shell>

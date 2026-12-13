@@ -7,7 +7,7 @@ import { users } from "@/db/schema";
 
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status });
 const cleanText = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0, max) : "";
-const validScope = (scope: unknown): scope is "global" | "college" => scope === "global" || scope === "college";
+const validScope = (scope: unknown): scope is "global" | "intercollege" | "college" => scope === "global" || scope === "intercollege" || scope === "college";
 
 async function requireCollegeAccess(user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>, scope: string) {
   if (scope !== "college") return true;
@@ -20,29 +20,29 @@ function canManageScope(user: NonNullable<Awaited<ReturnType<typeof getCurrentUs
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
-  if (!user) return json({ error: "Sign in to join the community." }, 401);
   const { searchParams } = new URL(request.url);
-  const scope = searchParams.get("scope") === "college" ? "college" : "global";
-  if (!(await requireCollegeAccess(user, scope))) return json({ error: "Verified college membership is required." }, 403);
-  const scoped = scope === "college" ? and(eq(communityPosts.scope, "college"), eq(communityPosts.collegeId, user.collegeId!)) : eq(communityPosts.scope, "global");
+  const requestedScope = searchParams.get("scope");
+  const scope = validScope(requestedScope) ? requestedScope : "global";
+  if (scope === "college" && (!user || !(await requireCollegeAccess(user, scope)))) return json({ error: "Verified college membership is required." }, 403);
+  const scoped = scope === "college" ? and(eq(communityPosts.scope, "college"), eq(communityPosts.collegeId, user!.collegeId!)) : eq(communityPosts.scope, scope);
 
   const postRows = await db.select({ post: communityPosts, username: users.username, avatar: users.avatar }).from(communityPosts).innerJoin(users, eq(users.id, communityPosts.authorId)).where(scoped).orderBy(desc(communityPosts.createdAt)).limit(50);
   const postIds = postRows.map(({ post }) => post.id);
   const [commentRows, reactionRows, pollRows, confessionRows, eventRows, announcementRows, notificationRows] = await Promise.all([
     postIds.length ? db.select({ comment: communityComments, username: users.username }).from(communityComments).innerJoin(users, eq(users.id, communityComments.authorId)).where(inArray(communityComments.postId, postIds)).orderBy(desc(communityComments.createdAt)).limit(200) : Promise.resolve([]),
     postIds.length ? db.select({ postId: communityReactions.postId, userId: communityReactions.userId }).from(communityReactions).where(inArray(communityReactions.postId, postIds)) : Promise.resolve([]),
-    db.select({ poll: communityPolls, username: users.username }).from(communityPolls).innerJoin(users, eq(users.id, communityPolls.authorId)).where(scope === "college" ? and(eq(communityPolls.scope, "college"), eq(communityPolls.collegeId, user.collegeId!)) : eq(communityPolls.scope, "global")).orderBy(desc(communityPolls.createdAt)).limit(30),
-    db.select({ id: confessions.id, body: confessions.body, createdAt: confessions.createdAt }).from(confessions).where(and(eq(confessions.status, "approved"), scope === "college" ? and(eq(confessions.scope, "college"), eq(confessions.collegeId, user.collegeId!)) : eq(confessions.scope, "global"))).orderBy(desc(confessions.createdAt)).limit(30),
-    db.select({ event: campusEvents }).from(campusEvents).where(and(eq(campusEvents.status, "published"), scope === "college" ? and(eq(campusEvents.scope, "college"), eq(campusEvents.collegeId, user.collegeId!)) : eq(campusEvents.scope, "global"), sql`${campusEvents.startsAt} > now()`)).orderBy(campusEvents.startsAt).limit(30),
-    db.select().from(campusAnnouncements).where(and(scope === "college" ? and(eq(campusAnnouncements.scope, "college"), eq(campusAnnouncements.collegeId, user.collegeId!)) : eq(campusAnnouncements.scope, "global"), or(isNull(campusAnnouncements.expiresAt), sql`${campusAnnouncements.expiresAt} > now()`))).orderBy(desc(campusAnnouncements.createdAt)).limit(10),
-    db.select().from(campusNotifications).where(eq(campusNotifications.userId, user.id)).orderBy(desc(campusNotifications.createdAt)).limit(20),
+    db.select({ poll: communityPolls, username: users.username }).from(communityPolls).innerJoin(users, eq(users.id, communityPolls.authorId)).where(scope === "college" ? and(eq(communityPolls.scope, "college"), eq(communityPolls.collegeId, user!.collegeId!)) : eq(communityPolls.scope, scope)).orderBy(desc(communityPolls.createdAt)).limit(30),
+    db.select({ id: confessions.id, body: confessions.body, createdAt: confessions.createdAt }).from(confessions).where(and(eq(confessions.status, "approved"), scope === "college" ? and(eq(confessions.scope, "college"), eq(confessions.collegeId, user!.collegeId!)) : eq(confessions.scope, scope))).orderBy(desc(confessions.createdAt)).limit(30),
+    db.select({ event: campusEvents }).from(campusEvents).where(and(eq(campusEvents.status, "published"), scope === "college" ? and(eq(campusEvents.scope, "college"), eq(campusEvents.collegeId, user!.collegeId!)) : eq(campusEvents.scope, scope), sql`${campusEvents.startsAt} > now()`)).orderBy(campusEvents.startsAt).limit(30),
+    db.select().from(campusAnnouncements).where(and(scope === "college" ? and(eq(campusAnnouncements.scope, "college"), eq(campusAnnouncements.collegeId, user!.collegeId!)) : eq(campusAnnouncements.scope, scope), or(isNull(campusAnnouncements.expiresAt), sql`${campusAnnouncements.expiresAt} > now()`))).orderBy(desc(campusAnnouncements.createdAt)).limit(10),
+    user ? db.select().from(campusNotifications).where(eq(campusNotifications.userId, user.id)).orderBy(desc(campusNotifications.createdAt)).limit(20) : Promise.resolve([]),
   ]);
 
   const pollIds = pollRows.map(({ poll }) => poll.id);
   const [optionRows, voteRows, registrationRows] = await Promise.all([
     pollIds.length ? db.select().from(communityPollOptions).where(inArray(communityPollOptions.pollId, pollIds)).orderBy(communityPollOptions.position) : Promise.resolve([]),
     pollIds.length ? db.select().from(communityPollVotes).where(inArray(communityPollVotes.pollId, pollIds)) : Promise.resolve([]),
-    eventRows.length ? db.select().from(eventRegistrations).where(and(eq(eventRegistrations.userId, user.id), inArray(eventRegistrations.eventId, eventRows.map(({ event }) => event.id)))) : Promise.resolve([]),
+    user && eventRows.length ? db.select().from(eventRegistrations).where(and(eq(eventRegistrations.userId, user.id), inArray(eventRegistrations.eventId, eventRows.map(({ event }) => event.id)))) : Promise.resolve([]),
   ]);
 
   const commentsByPost = new Map<string, typeof commentRows>();
@@ -53,9 +53,9 @@ export async function GET(request: Request) {
   for (const option of optionRows) optionsByPoll.set(option.pollId, [...(optionsByPoll.get(option.pollId) ?? []), option]);
   const registrations = new Set(registrationRows.map((row) => row.eventId));
 
-  const canModerate = isAdmin(user);
-  const moderationFilter = user.role === "admin" ? (scope === "college" ? and(eq(confessions.scope, "college"), eq(confessions.collegeId, user.collegeId!)) : eq(confessions.scope, "global")) : and(eq(confessions.scope, "college"), eq(confessions.collegeId, user.collegeId!));
-  const [moderationRows, reportsCount, reportRows] = canModerate ? await Promise.all([
+  const canModerate = Boolean(user && isAdmin(user));
+  const moderationFilter = user?.role === "admin" ? (scope === "college" && user.collegeId ? and(eq(confessions.scope, "college"), eq(confessions.collegeId, user.collegeId)) : eq(confessions.scope, scope)) : user?.collegeId ? and(eq(confessions.scope, "college"), eq(confessions.collegeId, user.collegeId)) : eq(confessions.id, "00000000-0000-0000-0000-000000000000");
+  const [moderationRows, reportsCount, reportRows] = canModerate && user ? await Promise.all([
     db.select({ confession: confessions, queue: moderationQueue }).from(moderationQueue).innerJoin(confessions, eq(confessions.id, moderationQueue.confessionId)).where(and(eq(moderationQueue.status, "pending"), moderationFilter)).orderBy(moderationQueue.createdAt).limit(25),
     user.role === "admin" ? db.select({ count: sql<number>`count(*)::int` }).from(communityReports).where(eq(communityReports.status, "open")) : Promise.resolve([{ count: 0 }]),
     user.role === "admin" ? db.select().from(communityReports).where(eq(communityReports.status, "open")).orderBy(desc(communityReports.createdAt)).limit(25) : Promise.resolve([]),
@@ -63,15 +63,15 @@ export async function GET(request: Request) {
 
   const popular = searchParams.get("sort") === "popular";
   const posts = postRows.map(({ post, username, avatar }) => ({
-    id: post.id, authorId: post.authorId, body: post.body, category: post.category, scope: post.scope, username, avatar: ({ fox: "F", owl: "O", cat: "C", bear: "B", panda: "P", dog: "D" } as Record<string, string>)[avatar] ?? "S", createdAt: post.createdAt,
+    id: post.id, authorId: post.authorId, body: post.body, category: post.category, scope: post.scope, username, updatedAt: post.updatedAt, avatar: ({ fox: "F", owl: "O", cat: "C", bear: "B", panda: "P", dog: "D" } as Record<string, string>)[avatar] ?? "S", createdAt: post.createdAt,
     comments: (commentsByPost.get(post.id) ?? []).reverse().map(({ comment, username: commentUsername }) => ({ id: comment.id, body: comment.body, username: commentUsername, createdAt: comment.createdAt })),
-    reactions: reactionsByPost.get(post.id) ?? 0, reacted: reactionRows.some((row) => row.postId === post.id && row.userId === user.id),
+    reactions: reactionsByPost.get(post.id) ?? 0, reacted: Boolean(user && reactionRows.some((row) => row.postId === post.id && row.userId === user.id)),
   }));
   if (popular) posts.sort((a, b) => b.reactions + b.comments.length - a.reactions - a.comments.length);
 
   return json({
     posts,
-    polls: pollRows.map(({ poll, username }) => ({ id: poll.id, question: poll.question, username, scope: poll.scope, expiresAt: poll.expiresAt, totalVotes: voteRows.filter((vote) => vote.pollId === poll.id).length, votedOptionId: voteRows.find((vote) => vote.pollId === poll.id && vote.userId === user.id)?.optionId ?? null, options: (optionsByPoll.get(poll.id) ?? []).map((option) => ({ id: option.id, label: option.label, votes: voteRows.filter((vote) => vote.optionId === option.id).length })) })),
+    polls: pollRows.map(({ poll, username }) => ({ id: poll.id, question: poll.question, username, scope: poll.scope, expiresAt: poll.expiresAt, totalVotes: voteRows.filter((vote) => vote.pollId === poll.id).length, votedOptionId: user ? voteRows.find((vote) => vote.pollId === poll.id && vote.userId === user.id)?.optionId ?? null : null, options: (optionsByPoll.get(poll.id) ?? []).map((option) => ({ id: option.id, label: option.label, votes: voteRows.filter((vote) => vote.optionId === option.id).length })) })),
     confessions: confessionRows,
     events: await Promise.all(eventRows.map(async ({ event }) => ({ id: event.id, title: event.title, description: event.description, location: event.location, startsAt: event.startsAt, category: event.category, limit: event.registrationLimit, registrations: (await db.select({ count: sql<number>`count(*)::int` }).from(eventRegistrations).where(eq(eventRegistrations.eventId, event.id)))[0]?.count ?? 0, registered: registrations.has(event.id) }))),
     announcements: announcementRows.map((item) => ({ ...item, pinned: item.pinned === "true" })),
@@ -79,7 +79,7 @@ export async function GET(request: Request) {
     moderation: moderationRows.map(({ confession, queue }) => ({ id: confession.id, body: confession.body, createdAt: queue.createdAt })),
     openReports: reportsCount[0]?.count ?? 0,
     reports: reportRows,
-    canModerate, canManageEvents: isAdmin(user), collegeId: user.collegeId, collegeVerified: isVerified(user), viewerId: user.id,
+    canModerate, canManageEvents: Boolean(user && (user.role === "admin" || (user.role === "college_admin" && scope === "college" && isVerified(user)))), collegeId: user?.collegeId ?? null, collegeVerified: Boolean(user && isVerified(user)), viewerId: user?.id ?? null, isAuthenticated: Boolean(user),
   });
 }
 
@@ -100,10 +100,18 @@ export async function POST(request: Request) {
   try {
     if (action === "create-post") {
       const body = cleanText(payload.body, 1500); const category = cleanText(payload.category, 32);
-      if (!body || !["General", "Campus Life", "Questions", "Gaming", "Entertainment", "Discussions"].includes(category)) return json({ error: "Choose a valid category and write a post." }, 400);
+      if (!body || !["General", "Gaming", "College Life", "Campus Life", "Questions", "Entertainment", "Discussions"].includes(category)) return json({ error: "Choose a valid category and write a post." }, 400);
       if (limited(10)) return json({ error: "You are posting too quickly. Try again later." }, 429);
       await db.insert(communityPosts).values({ authorId: user.id, body, category, scope, collegeId });
       return json({ ok: true }, 201);
+    }
+    if (action === "edit-post") {
+      const id = cleanText(payload.id, 40);
+      const body = cleanText(payload.body, 1500);
+      const category = cleanText(payload.category, 32);
+      if (!body || !["General", "Gaming", "College Life", "Campus Life", "Questions", "Entertainment", "Discussions"].includes(category)) return json({ error: "Choose a valid category and write a post." }, 400);
+      const [updated] = await db.update(communityPosts).set({ body, category, updatedAt: new Date() }).where(and(eq(communityPosts.id, id), eq(communityPosts.authorId, user.id))).returning({ id: communityPosts.id });
+      return updated ? json({ ok: true }) : json({ error: "Post not found or not yours." }, 404);
     }
     if (action === "delete-post") {
       const id = cleanText(payload.id, 40); const deleted = await db.delete(communityPosts).where(and(eq(communityPosts.id, id), eq(communityPosts.authorId, user.id))).returning({ id: communityPosts.id });
@@ -143,6 +151,7 @@ export async function POST(request: Request) {
       if (poll.expiresAt && poll.expiresAt <= new Date()) return json({ error: "This poll has closed." }, 400);
       const inserted = await db.insert(communityPollVotes).values({ pollId, optionId, userId: user.id }).onConflictDoNothing().returning({ id: communityPollVotes.id });
       if (!inserted.length) return json({ error: "You have already voted in this poll." }, 409);
+      await notify(poll.authorId, "poll", "New poll vote", `${user.username} voted in your poll.`, "/community");
       return json({ ok: true });
     }
     if (action === "submit-confession") {
@@ -200,7 +209,7 @@ export async function POST(request: Request) {
       const title = cleanText(payload.title, 120); const description = cleanText(payload.description, 1500); const location = cleanText(payload.location, 180); const startsAt = new Date(String(payload.startsAt)); const limit = payload.limit ? Number(payload.limit) : null;
       if (!title || !description || !location || Number.isNaN(startsAt.getTime()) || startsAt <= new Date() || (limit !== null && (!Number.isInteger(limit) || limit < 1 || limit > 10000))) return json({ error: "Check event details and choose a future date with a valid capacity." }, 400);
       const [event] = await db.insert(campusEvents).values({ creatorId: user.id, title, description, location, startsAt, registrationLimit: limit, category: cleanText(payload.category, 40) || "Campus", scope, collegeId }).returning();
-      const recipients = scope === "college" ? await db.select({ id: users.id }).from(users).where(and(eq(users.collegeId, user.collegeId!), eq(users.verification, "verified"))) : await db.select({ id: users.id }).from(users);
+      const recipients = scope === "college" ? await db.select({ id: users.id }).from(users).where(and(eq(users.collegeId, user!.collegeId!), eq(users.verification, "verified"))) : await db.select({ id: users.id }).from(users);
       if (recipients.length) await db.insert(campusNotifications).values(recipients.filter((recipient) => recipient.id !== user.id).map((recipient) => ({ userId: recipient.id, type: "event", title: "New campus event", body: event.title, href: "/community" })));
       return json({ id: event.id }, 201);
     }
@@ -217,10 +226,13 @@ export async function POST(request: Request) {
       const title = cleanText(payload.title, 120);
       const description = cleanText(payload.description, 1500);
       const location = cleanText(payload.location, 180);
+      const category = cleanText(payload.category, 40) || event.category;
       const startsAt = new Date(String(payload.startsAt));
       const limit = payload.limit === "" || payload.limit === null ? null : Number(payload.limit);
       if (!title || !description || !location || Number.isNaN(startsAt.getTime()) || startsAt <= new Date() || (limit !== null && (!Number.isInteger(limit) || limit < 1 || limit > 10000))) return json({ error: "Check event details and choose a future date with a valid capacity." }, 400);
-      await db.update(campusEvents).set({ title, description, location, startsAt, registrationLimit: limit }).where(eq(campusEvents.id, event.id));
+      await db.update(campusEvents).set({ title, description, location, category, startsAt, registrationLimit: limit }).where(eq(campusEvents.id, event.id));
+      const attendeeRows = await db.select({ userId: eventRegistrations.userId }).from(eventRegistrations).where(eq(eventRegistrations.eventId, event.id));
+      if (attendeeRows.length) await db.insert(campusNotifications).values(attendeeRows.filter(({ userId }) => userId !== user.id).map(({ userId }) => ({ userId, type: "event", title: "Event updated", body: title, href: "/events" })));
       return json({ ok: true });
     }
     if (action === "register-event" || action === "cancel-registration") {
@@ -247,7 +259,7 @@ export async function POST(request: Request) {
       const title = cleanText(payload.title, 120); const body = cleanText(payload.body, 1000);
       if (!title || !body) return json({ error: "Add an announcement title and message." }, 400);
       const [announcement] = await db.insert(campusAnnouncements).values({ authorId: user.id, scope, collegeId, title, body, pinned: payload.pinned === true ? "true" : "false" }).returning();
-      const recipients = scope === "college" ? await db.select({ id: users.id }).from(users).where(and(eq(users.collegeId, user.collegeId!), eq(users.verification, "verified"))) : await db.select({ id: users.id }).from(users);
+      const recipients = scope === "college" ? await db.select({ id: users.id }).from(users).where(and(eq(users.collegeId, user!.collegeId!), eq(users.verification, "verified"))) : await db.select({ id: users.id }).from(users);
       if (recipients.length) await db.insert(campusNotifications).values(recipients.filter((recipient) => recipient.id !== user.id).map((recipient) => ({ userId: recipient.id, type: "announcement", title: "Campus announcement", body: announcement.title, href: "/community" })));
       return json({ id: announcement.id }, 201);
     }

@@ -104,7 +104,7 @@ export function ChessMatch({
       </div>
 
       <div className="space-y-3">
-        {err && <p className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-2 text-sm font-semibold text-red-300">{err}</p>}
+        {err && <p className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-2 text-sm font-semibold text-violet-200">{err}</p>}
         {!active && view.status === "finished" && (
           <ResultCard outcome={outcome} reason={view.endReason} ratingChange={view.ratingChange[meSeat]} xp={view.xp[meSeat]}>
             <div className="grid gap-2">

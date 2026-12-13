@@ -180,7 +180,7 @@ export function Lobby({ game, verified, authenticated }: { game: "chess" | "cric
           </article>
         );
       })}
-      {err && <p role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm font-semibold text-red-300">{err}</p>}
+      {err && <p role="alert" className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm font-semibold text-violet-200">{err}</p>}
     </section>
   );
 }
