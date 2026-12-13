@@ -226,10 +226,11 @@ export async function POST(request: Request) {
       const title = cleanText(payload.title, 120);
       const description = cleanText(payload.description, 1500);
       const location = cleanText(payload.location, 180);
+      const category = cleanText(payload.category, 40) || event.category;
       const startsAt = new Date(String(payload.startsAt));
       const limit = payload.limit === "" || payload.limit === null ? null : Number(payload.limit);
       if (!title || !description || !location || Number.isNaN(startsAt.getTime()) || startsAt <= new Date() || (limit !== null && (!Number.isInteger(limit) || limit < 1 || limit > 10000))) return json({ error: "Check event details and choose a future date with a valid capacity." }, 400);
-      await db.update(campusEvents).set({ title, description, location, startsAt, registrationLimit: limit }).where(eq(campusEvents.id, event.id));
+      await db.update(campusEvents).set({ title, description, location, category, startsAt, registrationLimit: limit }).where(eq(campusEvents.id, event.id));
       const attendeeRows = await db.select({ userId: eventRegistrations.userId }).from(eventRegistrations).where(eq(eventRegistrations.eventId, event.id));
       if (attendeeRows.length) await db.insert(campusNotifications).values(attendeeRows.filter(({ userId }) => userId !== user.id).map(({ userId }) => ({ userId, type: "event", title: "Event updated", body: title, href: "/events" })));
       return json({ ok: true });
