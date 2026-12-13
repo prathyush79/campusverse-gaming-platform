@@ -16,6 +16,7 @@ const ICONS: Record<string, string> = {
   history: "M12 6v6l4 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20",
   profile: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
   admin: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
+  notifications: "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4",
 };
 
 const ITEMS = [
@@ -24,6 +25,7 @@ const ITEMS = [
   { href: "/community", label: "Community", icon: "community" },
   { href: "/events", label: "Events", icon: "events" },
   { href: "/leaderboard", label: "Ranks", icon: "leaderboard" },
+  { href: "/notifications", label: "Inbox", icon: "notifications" },
   { href: "/profile", label: "Profile", icon: "profile" },
 ];
 
@@ -41,16 +43,15 @@ export function BottomNav({ badge, admin }: { badge: number; admin: boolean }) {
   const path = usePathname();
   const items = admin ? [...ITEMS, { href: "/admin", label: "Admin", icon: "admin" }] : ITEMS;
   return (
-    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/95 backdrop-blur md:hidden">
-      <ul className="mx-auto flex max-w-xl">
+    <nav aria-label="Primary" className="safe-bottom fixed inset-x-0 bottom-0 z-40 overflow-x-auto border-t border-line bg-ink/95 backdrop-blur md:hidden">
+      <ul className="mx-auto flex w-max min-w-full max-w-xl">
         {items.map((i) => {
           const on = isActive(path, i.href);
           return (
-            <li key={i.href} className="flex-1">
-              <Link href={i.href} className={`relative flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-bold ${on ? "text-lime" : "text-muted"}`}>
-                <Icon name={i.icon} active={on} />
+            <li key={i.href} className="min-w-14 flex-1">
+              <Link href={i.href} aria-current={on ? "page" : undefined} aria-label={i.href === "/friends" && badge > 0 ? `Friends, ${badge} pending items` : undefined} className={`relative flex min-h-16 flex-col items-center justify-center gap-1 whitespace-nowrap px-2 text-[10px] font-bold ${on ? "text-lime" : "text-muted"}`}>
+                <span className="relative"><Icon name={i.icon} active={on} />{i.href === "/friends" && badge > 0 && <span className="absolute -right-2 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-violet px-1 text-[9px] leading-none text-white" aria-hidden="true">{badge > 99 ? "99+" : badge}</span>}</span>
                 {i.label}
-
               </Link>
             </li>
           );
@@ -75,10 +76,9 @@ export function SideNav({ badge, admin }: { badge: number; admin: boolean }) {
           const on = isActive(path, i.href);
           return (
             <li key={i.href}>
-              <Link href={i.href} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 font-bold transition ${on ? "bg-forest text-lime" : "text-muted hover:bg-panel-2 hover:text-white"}`}>
-                <Icon name={i.icon} active={on} />
+              <Link href={i.href} aria-current={on ? "page" : undefined} aria-label={i.href === "/friends" && badge > 0 ? `Friends, ${badge} pending items` : undefined} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 font-bold transition ${on ? "bg-forest text-lime" : "text-muted hover:bg-panel-2 hover:text-white"}`}>
+                <span className="relative"><Icon name={i.icon} active={on} />{i.href === "/friends" && badge > 0 && <span className="absolute -right-2 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-violet px-1 text-[9px] leading-none text-white" aria-hidden="true">{badge > 99 ? "99+" : badge}</span>}</span>
                 {i.label === "Ranks" ? "Leaderboards" : i.label}
-
               </Link>
             </li>
           );
