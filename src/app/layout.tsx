@@ -5,7 +5,7 @@ import { ServiceWorker } from "@/components/ServiceWorker";
 
 export const metadata: Metadata = {
   title: { default: "Campusverse", template: "%s · Campusverse" },
-  description: "Your campus. Your games. Your competition. Chess and Hand Cricket for college students.",
+  description: "Your campus. Your games. Your community. Play Chess and Hand Cricket, join discussions, vote in polls and discover campus events.",
   appleWebApp: { capable: true, title: "Campusverse", statusBarStyle: "black-translucent" },
 };
 
