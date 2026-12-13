@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Campusverse",
-    short_name: "Campusverse",
+  name: "FIASCO — Your Campus. Your Chaos. Your World.",
+  short_name: "FIASCO",
     description: "Your campus. Your games. Your competition.",
     start_url: "/",
     display: "standalone",

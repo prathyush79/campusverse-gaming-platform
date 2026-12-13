@@ -157,7 +157,7 @@ export function CricketMatch({
         </ResultCard>
       ) : null}
 
-      {err && <p className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-2 text-sm font-semibold text-red-300">{err}</p>}
+      {err && <p className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-2 text-sm font-semibold text-violet-200">{err}</p>}
 
       <div className="card">
         <p className="label">This innings</p>

@@ -1,25 +1,27 @@
 @import "tailwindcss";
 
-@theme {
-  --color-ink: #070908;
-  --color-panel: #0f1411;
-  --color-panel-2: #151c18;
-  --color-forest: #0f2a1d;
-  --color-forest-2: #17402c;
-  --color-line: #222d27;
-  --color-lime: #b8ff3d;
-  --color-lime-dim: #8fcc2e;
-  --color-violet: #8b7bff;
-  --color-ember: #ff8a3d;
-  --color-muted: #8b978f;
-  --color-danger: #ff5d5d;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+@theme inline {
+  --color-ink: #0b0d14;
+  --color-panel: #121522;
+  --color-panel-2: #191d2b;
+  --color-forest: #171a2b;
+  --color-forest-2: #292d43;
+  --color-line: #2b3042;
+  --color-lime: #aa9bff;
+  --color-lime-dim: #8b7bff;
+  --color-violet: #aa9bff;
+  --color-ember: #77b8ff;
+  --color-muted: #969db1;
+  --color-danger: #aa9bff;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-geist-sans);
 }
 
 html,
 body {
   background: var(--color-ink);
-  color: #eef3ef;
+  color: #edf0fa;
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
@@ -246,20 +248,16 @@ select.input {
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
 }
 
-/* CampusVerse glass system */
-:root { --glass: rgba(21, 31, 25, .66); --glass-line: rgba(184,255,61,.16); }
-body { background: radial-gradient(circle at 15% 0%, rgba(26,83,52,.3), transparent 32rem), radial-gradient(circle at 90% 10%, rgba(71,46,130,.22), transparent 28rem), var(--color-ink); }
+/* FIASCO glass system */
+:root { --glass: rgba(20, 23, 36, .72); --glass-line: rgba(170,155,255,.17); }
 .glass-panel, .card, .card-forest { background: var(--glass); border-color: var(--glass-line); box-shadow: 0 18px 55px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.045); backdrop-filter: blur(18px); }
 .glass-panel { border: 1px solid var(--glass-line); border-radius: 1.25rem; padding: 1rem; }
-.glass-hero { position: relative; isolation: isolate; border: 1px solid rgba(184,255,61,.22); border-radius: 2rem; padding: clamp(1.5rem, 5vw, 3.5rem); background: linear-gradient(135deg, rgba(18,61,39,.8), rgba(10,16,13,.68)); box-shadow: 0 24px 80px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.08); backdrop-filter: blur(22px); }
+.glass-hero { position: relative; isolation: isolate; border: 1px solid rgba(170,155,255,.22); border-radius: 2rem; padding: clamp(1.5rem, 5vw, 3.5rem); background: linear-gradient(135deg, rgba(38,34,65,.78), rgba(12,15,25,.82)); box-shadow: 0 24px 80px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.08); backdrop-filter: blur(22px); }
 .eyebrow { color: var(--color-lime); font-size: .7rem; font-weight: 900; letter-spacing: .22em; text-transform: uppercase; }
 .game-card { position: relative; display: block; min-height: 17rem; overflow: hidden; border: 1px solid rgba(255,255,255,.1); border-radius: 1.5rem; padding: 1.25rem; transition: transform .2s ease, border-color .2s ease; }
 .game-card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,.3); }
-.game-card-emerald { background: linear-gradient(135deg, rgba(15,70,43,.9), rgba(9,19,14,.72)); }
-.game-card-violet { background: linear-gradient(135deg, rgba(66,39,120,.9), rgba(18,15,39,.8)); }
+.game-card-emerald { background: linear-gradient(135deg, rgba(40,48,81,.9), rgba(13,17,29,.82)); }
+.game-card-violet { background: linear-gradient(135deg, rgba(54,43,100,.9), rgba(18,17,35,.84)); }
 .game-glyph { position: absolute; right: .5rem; top: -.8rem; font-size: 9rem; line-height: 1; opacity: .16; }
-.hero-orb { position: absolute; z-index: -1; width: 18rem; height: 18rem; border-radius: 999px; filter: blur(30px); opacity: .3; }
-.hero-orb-one { right: -5rem; top: -6rem; background: #b8ff3d; }
-.hero-orb-two { right: 18%; bottom: -12rem; background: #704dff; }
-@supports not (backdrop-filter: blur(18px)) { .glass-panel, .glass-hero, .card, .card-forest { background: #111b15; } }
+@supports not (backdrop-filter: blur(18px)) { .glass-panel, .glass-hero, .card, .card-forest { background: #111521; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

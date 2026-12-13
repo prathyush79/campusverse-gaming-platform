@@ -10,7 +10,7 @@ import { getCollegeName } from "@/lib/server/queries";
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
   if (!user) {
-    const guest = (await getCurrentGuest()) ?? { displayName: "Guest", id: "guest-anonymous", avatar: "fox", expiresAt: Date.now() + 43_200_000 };
+    const guest = (await getCurrentGuest()) ?? { displayName: "Guest" };
     return (
       <div className="mx-auto min-h-dvh max-w-[1400px]">
         <div className="min-w-0 pb-10">
@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <div className="mx-auto flex min-h-dvh max-w-[1400px]">
       <SideNav badge={badge} admin={user.role === "admin" || user.role === "college_admin"} />
       <div className="min-w-0 flex-1 pb-28 md:pb-10">
-        <div className="mx-auto w-full max-w-3xl px-4 pt-5 md:px-8 md:pt-8">
+        <div className="mx-auto w-full max-w-6xl px-4 pt-5 md:px-8 md:pt-8">
           {user.role !== "admin" && user.verification !== "verified" && <VerificationBanner status={user.verification} method={user.verifyMethod} college={college} />}
           {children}
         </div>

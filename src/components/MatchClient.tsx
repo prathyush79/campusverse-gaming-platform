@@ -124,7 +124,7 @@ export function MatchClient({ id }: { id: string }) {
 
   return (
     <GameShell title={`${GAME_LABEL[view.game]} · ${MODE_LABEL[view.mode] ?? view.mode}`} backHref={`/play/${view.game}`} online={online}>
-      {!online && <p className="mb-3 rounded-xl border border-danger/40 bg-danger/10 px-4 py-2 text-sm font-bold text-red-300">Connection lost — trying to reconnect. Your game is safe on the server.</p>}
+      {!online && <p className="mb-3 rounded-xl border border-danger/40 bg-danger/10 px-4 py-2 text-sm font-bold text-violet-200">Connection lost — trying to reconnect. Your game is safe on the server.</p>}
       {view.status === "waiting" ? (
         <div className="card mx-auto mt-6 max-w-md space-y-4 text-center">
           <p className="label">Private room</p>

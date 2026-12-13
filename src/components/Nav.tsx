@@ -9,6 +9,7 @@ const ICONS: Record<string, string> = {
   games:
     "M6 12h4m-2-2v4M15 13h.01M18 11h.01M17.3 5H6.7a4 4 0 0 0-3.9 3.2l-1.4 6.5A3 3 0 0 0 4.3 18a3 3 0 0 0 2.1-.9L8 15.5h8l1.6 1.6a3 3 0 0 0 2.1.9 3 3 0 0 0 2.9-3.3l-1.4-6.5A4 4 0 0 0 17.3 5z",
   community: "M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z",
+  events: "M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2Zm3 10h3m-3 4h3",
   leaderboard:
     "M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1.2 1.2C7.8 18.7 7 20.2 7 22M14 14.7V17c0 .6.5 1 1.2 1.2 1 .5 1.8 2 1.8 3.8M18 2H6v7a6 6 0 0 0 12 0V2Z",
   friends: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
@@ -21,13 +22,14 @@ const ITEMS = [
   { href: "/", label: "Home", icon: "home" },
   { href: "/play/chess", label: "Games", icon: "games" },
   { href: "/community", label: "Community", icon: "community" },
-  { href: "/leaderboard", label: "Leaderboard", icon: "leaderboard" },
+  { href: "/events", label: "Events", icon: "events" },
+  { href: "/leaderboard", label: "Ranks", icon: "leaderboard" },
   { href: "/profile", label: "Profile", icon: "profile" },
 ];
 
 function Icon({ name, active }: { name: string; active: boolean }) {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={active ? "#b8ff3d" : "currentColor"} strokeWidth={active ? 2.4 : 2} strokeLinecap="round" strokeLinejoin="round">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.4 : 2} strokeLinecap="round" strokeLinejoin="round">
       <path d={ICONS[name]} />
     </svg>
   );
@@ -65,8 +67,8 @@ export function SideNav({ badge, admin }: { badge: number; admin: boolean }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-panel p-5 md:flex">
       <Link href="/" className="mb-8 flex items-center gap-3">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime text-xl font-black text-black">C</span>
-        <span className="h-display text-xl">CAMPUSVERSE</span>
+        <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime text-xl font-black text-black">F</span>
+        <span className="h-display text-xl">FIASCO</span>
       </Link>
       <ul className="flex flex-1 flex-col gap-1">
         {items.map((i) => {
@@ -75,7 +77,7 @@ export function SideNav({ badge, admin }: { badge: number; admin: boolean }) {
             <li key={i.href}>
               <Link href={i.href} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 font-bold transition ${on ? "bg-forest text-lime" : "text-muted hover:bg-panel-2 hover:text-white"}`}>
                 <Icon name={i.icon} active={on} />
-                {i.label === "Ranks" ? "Leaderboard" : i.label}
+                {i.label === "Ranks" ? "Leaderboards" : i.label}
 
               </Link>
             </li>
@@ -92,7 +94,7 @@ export function SideNav({ badge, admin }: { badge: number; admin: boolean }) {
       >
         Log out
       </button>
-      <p className="mt-4 text-[11px] font-bold uppercase tracking-widest text-muted">Your campus. Your games. Your competition.</p>
+      <p className="mt-4 text-[11px] font-bold uppercase tracking-widest text-muted">Your campus. Your chaos. Your world.</p>
     </aside>
   );
 }
