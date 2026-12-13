@@ -181,3 +181,5 @@ export const userAchievements = pgTable(
 export type User = typeof users.$inferSelect;
 export type Match = typeof matches.$inferSelect;
 export type College = typeof colleges.$inferSelect;
+
+export * from "./community-schema";
