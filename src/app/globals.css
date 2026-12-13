@@ -246,7 +246,7 @@ select.input {
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
 }
 
-/* CampusVerse glass system */
+/* FIASCO glass system */
 :root { --glass: rgba(21, 31, 25, .66); --glass-line: rgba(184,255,61,.16); }
 body { background: radial-gradient(circle at 15% 0%, rgba(26,83,52,.3), transparent 32rem), radial-gradient(circle at 90% 10%, rgba(71,46,130,.22), transparent 28rem), var(--color-ink); }
 .glass-panel, .card, .card-forest { background: var(--glass); border-color: var(--glass-line); box-shadow: 0 18px 55px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.045); backdrop-filter: blur(18px); }

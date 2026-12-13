@@ -4,9 +4,9 @@ import "./globals.css";
 import { ServiceWorker } from "@/components/ServiceWorker";
 
 export const metadata: Metadata = {
-  title: { default: "Campusverse", template: "%s · Campusverse" },
-  description: "Your campus. Your games. Your community. Play Chess and Hand Cricket, join discussions, vote in polls and discover campus events.",
-  appleWebApp: { capable: true, title: "Campusverse", statusBarStyle: "black-translucent" },
+  title: { default: "FIASCO", template: "%s · FIASCO" },
+  description: "Play. Connect. Compete. A premium gaming and social entertainment platform with games, community discussions, polls and events.",
+  appleWebApp: { capable: true, title: "FIASCO", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

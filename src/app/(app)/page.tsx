@@ -14,7 +14,7 @@ function GuestHome({ name }: { name: string }) {
     <div className="space-y-8 rise">
       <header className="glass-hero overflow-hidden">
         <div className="relative z-10 max-w-xl">
-          <p className="eyebrow">WELCOME TO CAMPUSVERSE</p>
+          <p className="eyebrow">WELCOME TO FIASCO</p>
           <h1 className="h-display mt-3 text-5xl leading-[0.92] md:text-7xl">YOUR CAMPUS.<br /><span className="text-lime">YOUR GAMES.</span></h1>
           <p className="mt-5 max-w-md text-lg text-white/70">Jump into Chess and Hand Cricket now. No registration wall, no college gatekeeping — just play.</p>
           <div className="mt-7 flex flex-wrap gap-3"><Link href="/play/chess" className="btn btn-primary">Play as {name}</Link><Link href="/register" className="btn btn-ghost">Create account</Link><Link href="/login" className="btn btn-ghost">Log in</Link></div>
@@ -62,7 +62,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <section className="card-forest">
         <div className="flex items-end justify-between">
           <div>
-            <p className="label !mb-1">Campusverse level</p>
+            <p className="label !mb-1">Fiasco level</p>
             <p className="h-display text-5xl text-lime">{lv.level}</p>
           </div>
           <p className="text-sm font-bold text-white/70">

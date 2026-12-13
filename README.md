@@ -1,4 +1,4 @@
-# Campusverse — YOUR CAMPUS. YOUR GAMES. YOUR COMPETITION.
+# FIASCO — PLAY. CONNECT. COMPETE.
 
 Chess and Hand Cricket for college students (Release 1).
 

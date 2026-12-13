@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Campusverse",
-    short_name: "Campusverse",
-    description: "Your campus. Your games. Your competition.",
+    name: "FIASCO",
+    short_name: "FIASCO",
+    description: "Play. Connect. Compete.",
     start_url: "/",
     display: "standalone",
     orientation: "portrait",

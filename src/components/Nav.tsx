@@ -66,7 +66,7 @@ export function SideNav({ badge, admin }: { badge: number; admin: boolean }) {
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-panel p-5 md:flex">
       <Link href="/" className="mb-8 flex items-center gap-3">
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime text-xl font-black text-black">C</span>
-        <span className="h-display text-xl">CAMPUSVERSE</span>
+        <span className="h-display text-xl">FIASCO</span>
       </Link>
       <ul className="flex flex-1 flex-col gap-1">
         {items.map((i) => {

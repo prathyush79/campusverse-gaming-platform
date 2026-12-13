@@ -68,7 +68,7 @@ export const ACHIEVEMENTS: Record<string, { name: string; desc: string; icon: st
   human_win: { name: "Campus Rival", desc: "Beat another student.", icon: "⚔️" },
   chess_1300: { name: "Rising Grandmaster", desc: "Reach a Chess rating of 1300.", icon: "📈" },
   cricket_1300: { name: "Rising Star", desc: "Reach a Hand Cricket rating of 1300.", icon: "🌟" },
-  level_5: { name: "Veteran", desc: "Reach Campusverse level 5.", icon: "🔥" },
+  level_5: { name: "Veteran", desc: "Reach Fiasco level 5.", icon: "🔥" },
 };
 
 export function timeAgo(date: string | Date) {

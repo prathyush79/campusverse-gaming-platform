@@ -28,7 +28,7 @@ export function ProfileView({ p, showHistoryLinks = false }: { p: P; showHistory
       <section className="card">
         <div className="flex items-end justify-between">
           <div>
-            <p className="label !mb-1">Campusverse level</p>
+            <p className="label !mb-1">Fiasco level</p>
             <p className="h-display text-4xl text-lime">{lv.level}</p>
           </div>
           <p className="text-sm font-bold text-muted">{u.xp} XP</p>
