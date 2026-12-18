@@ -1,98 +1,14 @@
 "use client";
-
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname,useRouter } from "next/navigation";
 import { api } from "@/lib/client/api";
-
-const ICONS: Record<string, string> = {
-  home: "M3 10.5 12 3l9 7.5M5 9v11h14V9M9 20v-6h6v6",
-  games:
-    "M6 12h4m-2-2v4M15 13h.01M18 11h.01M17.3 5H6.7a4 4 0 0 0-3.9 3.2l-1.4 6.5A3 3 0 0 0 4.3 18a3 3 0 0 0 2.1-.9L8 15.5h8l1.6 1.6a3 3 0 0 0 2.1.9 3 3 0 0 0 2.9-3.3l-1.4-6.5A4 4 0 0 0 17.3 5z",
-  community: "M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z",
-  leaderboard:
-    "M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1.2 1.2C7.8 18.7 7 20.2 7 22M14 14.7V17c0 .6.5 1 1.2 1.2 1 .5 1.8 2 1.8 3.8M18 2H6v7a6 6 0 0 0 12 0V2Z",
-  friends: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
-  history: "M12 6v6l4 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20",
-  profile: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
-  admin: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
-};
-
-const ITEMS = [
-  { href: "/", label: "Home", icon: "home" },
-  { href: "/play/chess", label: "Games", icon: "games" },
-  { href: "/community", label: "Community", icon: "community" },
-  { href: "/leaderboard", label: "Leaderboard", icon: "leaderboard" },
-  { href: "/profile", label: "Profile", icon: "profile" },
-];
-
-function Icon({ name, active }: { name: string; active: boolean }) {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={active ? "#b8ff3d" : "currentColor"} strokeWidth={active ? 2.4 : 2} strokeLinecap="round" strokeLinejoin="round">
-      <path d={ICONS[name]} />
-    </svg>
-  );
-}
-
-const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
-
-export function BottomNav({ badge, admin }: { badge: number; admin: boolean }) {
-  const path = usePathname();
-  const items = admin ? [...ITEMS, { href: "/admin", label: "Admin", icon: "admin" }] : ITEMS;
-  return (
-    <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/95 backdrop-blur md:hidden">
-      <ul className="mx-auto flex max-w-xl">
-        {items.map((i) => {
-          const on = isActive(path, i.href);
-          return (
-            <li key={i.href} className="flex-1">
-              <Link href={i.href} className={`relative flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-bold ${on ? "text-lime" : "text-muted"}`}>
-                <Icon name={i.icon} active={on} />
-                {i.label}
-
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
-
-export function SideNav({ badge, admin }: { badge: number; admin: boolean }) {
-  const path = usePathname();
-  const router = useRouter();
-  const items = admin ? [...ITEMS, { href: "/admin", label: "Admin", icon: "admin" }] : ITEMS;
-  return (
-    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-panel p-5 md:flex">
-      <Link href="/" className="mb-8 flex items-center gap-3">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime text-xl font-black text-black">C</span>
-        <span className="h-display text-xl">FIASCO</span>
-      </Link>
-      <ul className="flex flex-1 flex-col gap-1">
-        {items.map((i) => {
-          const on = isActive(path, i.href);
-          return (
-            <li key={i.href}>
-              <Link href={i.href} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 font-bold transition ${on ? "bg-forest text-lime" : "text-muted hover:bg-panel-2 hover:text-white"}`}>
-                <Icon name={i.icon} active={on} />
-                {i.label === "Ranks" ? "Leaderboard" : i.label}
-
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      <button
-        className="btn btn-ghost btn-sm"
-        onClick={async () => {
-          await api("/api/auth/logout");
-          router.replace("/login");
-          router.refresh();
-        }}
-      >
-        Log out
-      </button>
-      <p className="mt-4 text-[11px] font-bold uppercase tracking-widest text-muted">Your campus. Your games. Your competition.</p>
-    </aside>
-  );
-}
+const ICONS:Record<string,string>={home:"M3 10.5 12 3l9 7.5M5 9v11h14V9M9 20v-6h6v6",games:"M6 12h4m-2-2v4M15 13h.01M18 11h.01M17.3 5H6.7a4 4 0 0 0-3.9 3.2l-1.4 6.5A3 3 0 0 0 4.3 18a3 3 0 0 0 2.1-.9L8 15.5h8l1.6 1.6a3 3 0 0 0 2.1.9 3 3 0 0 0 2.9-3.3l-1.4-6.5A4 4 0 0 0 17.3 5z",community:"M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z",leaderboard:"M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1.2 1.2C7.8 18.7 7 20.2 7 22M14 14.7V17c0 .6.5 1 1.2 1.2 1 .5 1.8 2 1.8 3.8M18 2H6v7a6 6 0 0 0 12 0V2Z",profile:"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",admin:"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"};
+type Item={href:string;label:string;icon:string;match:string[]};
+const ITEMS:Item[]=[{href:"/",label:"Home",icon:"home",match:[]},{href:"/play",label:"Games",icon:"games",match:["/play"]},{href:"/leaderboard",label:"Compete",icon:"leaderboard",match:["/leaderboard","/history","/friends"]},{href:"/community",label:"Lounge",icon:"community",match:["/community"]},{href:"/profile",label:"Profile",icon:"profile",match:["/profile","/player"]}];
+function itemsFor(admin:boolean,guest:boolean):Item[]{const base=guest?ITEMS.map(i=>i.icon==="profile"?{href:"/register",label:"Join",icon:"profile",match:["/register"]}:i):ITEMS;return admin?[...base,{href:"/admin",label:"Admin",icon:"admin",match:["/admin"]}]:base;}
+function Icon({name,active}:{name:string;active:boolean}){return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={active?"#c9b8ff":"currentColor"} strokeWidth={active?2.4:2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name]}/></svg>;}
+const isActive=(path:string,item:Item)=>item.href==="/"?path==="/":item.match.some(m=>path.startsWith(m));
+function Dot({n}:{n:number}){return <span className="absolute right-[26%] top-2 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-black text-white">{n>9?"9+":n}</span>;}
+type NavProps={badge:number;admin:boolean;guest?:boolean};
+export function BottomNav({badge,admin,guest=false}:NavProps){const path=usePathname();const items=itemsFor(admin,guest);return <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/95 backdrop-blur md:hidden"><ul className="mx-auto flex max-w-xl">{items.map(i=>{const on=isActive(path,i);return <li key={i.href} className="flex-1"><Link href={i.href} aria-current={on?"page":undefined} className={`relative flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-bold ${on?"text-lime":"text-muted"}`}><Icon name={i.icon} active={on}/>{i.label}{i.label==="Compete"&&badge>0&&<Dot n={badge}/>}</Link></li>;})}</ul></nav>;}
+export function SideNav({badge,admin,guest=false}:NavProps){const path=usePathname();const router=useRouter();const items=itemsFor(admin,guest);return <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-panel p-5 md:flex"><Link href="/" className="mb-8 flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-lime text-xl font-black text-black">F</span><span className="h-display text-xl">FIASCO</span></Link><ul className="flex flex-1 flex-col gap-1">{items.map(i=>{const on=isActive(path,i);return <li key={i.href}><Link href={i.href} aria-current={on?"page":undefined} className={`relative flex min-h-12 items-center gap-3 rounded-xl px-3 font-bold transition ${on?"bg-forest text-lime":"text-muted hover:bg-panel-2 hover:text-white"}`}><Icon name={i.icon} active={on}/>{i.label}{i.label==="Compete"&&badge>0&&<span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-danger px-1 text-[11px] font-black text-white">{badge>9?"9+":badge}</span>}</Link></li>;})}</ul>{guest?<div className="grid gap-2"><Link href="/register" className="btn btn-primary btn-sm">Create account</Link><Link href="/login" className="btn btn-ghost btn-sm">Log in</Link></div>:<button className="btn btn-ghost btn-sm" onClick={async()=>{await api("/api/auth/logout");router.replace("/login");router.refresh();}}>Log out</button>}<p className="mt-4 text-[11px] font-bold uppercase tracking-widest text-muted">Play. Compete. Connect.</p></aside>;}
