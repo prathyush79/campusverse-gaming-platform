@@ -24,6 +24,10 @@ function GameCard({ game, title, description, href, glyph, tone }: { game: strin
 function GuestHome() {
   return (
     <div className="rise space-y-6 pb-8 sm:space-y-8">
+      <div className="flex items-center justify-end gap-2">
+        <Link href="/login" className="btn btn-ghost btn-sm">Log in</Link>
+        <Link href="/register" className="btn btn-primary btn-sm">Create account</Link>
+      </div>
       <header className="glass-hero relative overflow-hidden !rounded-[1.8rem] !p-5 sm:!p-8">
         <div className="hero-orb hero-orb-one" />
         <div className="hero-orb hero-orb-two" />
