@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, MessageCircle, Swords, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpRight, MessageCircle, Swords, Zap } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { QuickMatchButton } from "@/components/QuickMatchButton";
 import { CommunityPreview } from "@/components/CommunityPreview";
