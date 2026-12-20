@@ -9,7 +9,7 @@ import { Avatar } from "@/components/Avatar";
 
 function Shell({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) {
   return (
-    <div className="rise">
+    <div className="auth-shell rise">
       <div className="mb-8">
         <div className="mb-5 flex items-center gap-3">
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-violet-300 text-2xl font-black text-violet-950">F</span>
@@ -85,7 +85,7 @@ export function RegisterForm() {
 
   if (done) {
     return (
-      <Shell title="You're in." sub="Account created.">
+      <Shell title="You're in." sub="Your account is ready.">
         <div className="card-forest space-y-3">
           <p>Your account is ready. You can play immediately; add optional college membership later from your profile settings.</p>
           <button
@@ -103,7 +103,7 @@ export function RegisterForm() {
   }
 
   return (
-    <Shell title="Join the campus." sub="Set up your profile and start playing with friends.">
+    <Shell title="Join FIASCO." sub="Create your account and start playing with friends.">
       <form
         className="space-y-4"
         onSubmit={async (e) => {
