@@ -62,7 +62,7 @@ export function PlayerBar({
   active?: boolean;
 }) {
   return (
-    <div className={`flex items-center gap-3 rounded-2xl border px-3 py-2 transition ${active ? "border-lime/60 bg-forest" : "border-line bg-panel"}`}>
+    <div className={`game-player-bar flex items-center gap-3 rounded-2xl border px-3 py-2 transition ${active ? "border-lime/60 bg-forest" : "border-line bg-panel"}`}>
       {computer ? <ComputerAvatar size={40} /> : <Avatar id={avatar} size={40} />}
       <div className="min-w-0 flex-1">
         <p className="truncate font-extrabold leading-tight">{name}</p>
@@ -89,7 +89,7 @@ export function MoveList({ moves }: { moves: string[] }) {
   const rows: [string, string?][] = [];
   for (let i = 0; i < moves.length; i += 2) rows.push([moves[i], moves[i + 1]]);
   return (
-    <div className="card max-h-64 overflow-y-auto !p-3 text-sm lg:max-h-[28rem]">
+    <div className="game-move-list card max-h-64 overflow-y-auto !p-3 text-sm lg:max-h-[28rem]">
       <p className="label">Moves</p>
       {rows.length === 0 ? (
         <p className="text-muted">No moves yet.</p>
@@ -125,7 +125,7 @@ export function ResultCard({
 }) {
   const t = outcome === "win" ? { h: "VICTORY", c: "text-lime", b: "border-lime/60 bg-forest" } : outcome === "loss" ? { h: "DEFEAT", c: "text-danger", b: "border-danger/40 bg-panel" } : { h: tie ? "TIE" : "DRAW", c: "text-ember", b: "border-ember/40 bg-panel" };
   return (
-    <div className={`pop card ${t.b} space-y-3 text-center`}>
+    <div className={`game-result-card pop card ${t.b} space-y-3 text-center`}>
       <h2 className={`h-display text-5xl ${t.c}`}>{t.h}</h2>
       {reason && <p className="text-sm font-bold capitalize text-muted">by {reason}</p>}
       <div className="flex justify-center gap-3">
