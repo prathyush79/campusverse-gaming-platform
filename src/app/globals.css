@@ -340,3 +340,60 @@ body {
  .daily-join-note { align-items:flex-start; flex-direction:column; }
 }
 @media(prefers-reduced-motion:reduce) { .daily-game-shortcut { transition:none; } }
+
+
+/* FIASCO unified product polish — shared surfaces, focus and mobile rhythm */
+:root {
+  --fiasco-accent: #c9b8ff;
+  --fiasco-accent-soft: rgba(201,184,255,.11);
+  --fiasco-border: rgba(201,184,255,.14);
+}
+:where(a,button,input,select,textarea,summary):focus-visible {
+  outline: 2px solid var(--fiasco-accent);
+  outline-offset: 3px;
+}
+:where(button,a) { -webkit-tap-highlight-color: transparent; }
+:where(input,select,textarea) { color-scheme: dark; }
+.auth-shell { width:100%; max-width:30rem; margin:0 auto; padding:clamp(1.25rem,4vw,2rem); border:1px solid var(--fiasco-border); border-radius:1.6rem; background:rgba(18,15,28,.78); box-shadow:0 22px 70px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.045); backdrop-filter:blur(18px); }
+.auth-shell .input { background:rgba(255,255,255,.045); border-color:rgba(255,255,255,.12); }
+.auth-shell .input:focus { border-color:rgba(201,184,255,.62); box-shadow:0 0 0 3px rgba(201,184,255,.08); }
+.auth-shell .label { color:rgba(235,229,255,.65); }
+.friends-page > section { min-width:0; }
+.friends-page .card { border-radius:1.1rem; background:rgba(20,17,31,.78); border-color:rgba(201,184,255,.12); }
+.friends-page .card:hover { border-color:rgba(201,184,255,.24); }
+.friends-add-form { align-items:stretch; }
+.friends-add-form .input { min-width:0; background:rgba(255,255,255,.045); }
+.community-shell { padding-top:clamp(1.25rem,3vw,2rem); }
+.community-header h1,.games-heading h1,.leaderboard-page h1 { letter-spacing:-.065em; }
+.community-tabs { scrollbar-width:none; }
+.community-tabs::-webkit-scrollbar { display:none; }
+.community-tabs button { min-height:2.9rem; }
+.community-composer,.community-post,.community-content-card { box-shadow:0 14px 40px rgba(0,0,0,.12),inset 0 1px rgba(255,255,255,.025); }
+.community-shell textarea,.community-shell input:not([type="checkbox"]),.community-shell select { transition:border-color .16s,background .16s; }
+.community-shell textarea:focus,.community-shell input:focus,.community-shell select:focus { border-color:rgba(201,184,255,.58); }
+.community-shell button:disabled { cursor:not-allowed; }
+.community-shell summary { min-height:2.5rem; }
+.community-shell .community-post > div:first-child { min-width:0; }
+.community-shell .community-post-body { overflow-wrap:anywhere; }
+.daily-home .community-preview { margin-bottom:.25rem; }
+.daily-home .community-preview a:focus-visible,.daily-game-shortcut:focus-visible { outline-offset:4px; }
+.daily-login:hover,.daily-history-link:hover,.section-link:hover { color:#e8e0ff; }
+.games-page,.leaderboard-page { padding-bottom:1rem; }
+.game-choice-card,.leaderboard-row-card { box-shadow:0 16px 42px rgba(0,0,0,.16); }
+.game-choice-card:focus-visible,.leaderboard-row-card:focus-visible { outline:2px solid var(--fiasco-accent); outline-offset:3px; }
+.profile-page { padding-bottom:1rem; }
+.profile-section,.profile-level-card,.profile-hero { scroll-margin-top:1rem; }
+@media(max-width:639px) {
+ .auth-shell { border-radius:1.25rem; }
+ .friends-add-form { gap:.5rem; }
+ .friends-add-form .btn { padding-inline:.9rem; }
+ .community-header { align-items:flex-start; }
+ .community-scope { align-items:flex-start; }
+ .community-shell .community-post { border-radius:1.1rem; }
+ .community-shell .community-post > div:first-child { flex-wrap:wrap; }
+ .community-shell .community-post > div:first-child > button { flex-shrink:0; }
+ .daily-home { padding-bottom:1rem; }
+}
+@media(prefers-reduced-motion:reduce) {
+ *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}
