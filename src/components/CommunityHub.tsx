@@ -22,7 +22,7 @@ type CommunityData = {
   viewerId: string;
 };
 
-const categories = ["General", "Campus Life", "Questions", "Gaming", "Entertainment", "Discussions"];
+const categories = ["General", "Life", "Questions", "Gaming", "Entertainment", "Discussions"];
 const sections = ["Feed", "Polls", "Confessions", "Events"] as const;
 type Section = (typeof sections)[number];
 
