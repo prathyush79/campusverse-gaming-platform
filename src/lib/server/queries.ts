@@ -1,6 +1,7 @@
 import { and, desc, eq, gt, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { challenges, colleges, departments, friendships, matches, userAchievements, users, type User } from "@/db/schema";
+import { communityPosts } from "@/db/community-schema";
 import { GAME_LABEL } from "@/lib/constants";
 
 export interface HistoryItem {
@@ -181,10 +182,10 @@ export async function getFriends(user: User) {
   };
 }
 
-export async function getProfile(username: string) {
+export async function getProfile(username: string, viewerCollegeId: string | null = null) {
   const [u] = await db.select().from(users).where(eq(users.username, username.toLowerCase())).limit(1);
   if (!u) return null;
-  const [stats, achievements, college, department, history, chessRank, cricketRank] = await Promise.all([
+  const [stats, achievements, college, department, history, chessRank, cricketRank, posts] = await Promise.all([
     getStats(u.id),
     getAchievements(u.id),
     getCollegeName(u.collegeId),
@@ -192,8 +193,9 @@ export async function getProfile(username: string) {
     getHistory(u.id, 6),
     rankIn(u, "chess"),
     rankIn(u, "cricket"),
+    db.select({ id: communityPosts.id, body: communityPosts.body, category: communityPosts.category, createdAt: communityPosts.createdAt }).from(communityPosts).where(and(eq(communityPosts.authorId, u.id), viewerCollegeId ? or(eq(communityPosts.scope, "global"), and(eq(communityPosts.scope, "college"), eq(communityPosts.collegeId, viewerCollegeId))) : eq(communityPosts.scope, "global"))).orderBy(desc(communityPosts.createdAt)).limit(6),
   ]);
-  return { u, stats, achievements, college, department, history, chessRank, cricketRank };
+  return { u, stats, achievements, college, department, history, chessRank, cricketRank, posts };
 }
 
 export const gameLabel = (g: string) => GAME_LABEL[g] ?? g;
