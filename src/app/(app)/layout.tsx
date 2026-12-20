@@ -10,11 +10,11 @@ import { getCollegeName } from "@/lib/server/queries";
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
   if (!user) {
-    const guest = (await getCurrentGuest()) ?? { displayName: "Guest", id: "guest-anonymous", avatar: "fox", expiresAt: Date.now() + 43_200_000 };
     return (
-      <div className="mx-auto min-h-dvh max-w-[1400px]">
-        <div className="min-w-0 pb-24">
-          <div className="mx-auto w-full max-w-5xl px-4 pt-5 md:px-8 md:pt-8">{children}</div>
+      <div className="mx-auto flex min-h-dvh max-w-[1400px]">
+        <SideNav badge={0} admin={false} guest />
+        <div className="min-w-0 flex-1 pb-28 md:pb-10">
+          <div className="mx-auto w-full max-w-3xl px-4 pt-5 md:px-8 md:pt-8">{children}</div>
         </div>
         <BottomNav badge={0} admin={false} guest />
       </div>
