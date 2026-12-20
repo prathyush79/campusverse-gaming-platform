@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Avatar } from "@/components/Avatar";
 import { isVerified, requireUser } from "@/lib/server/auth";
-import { getCollegeName, getLeaderboard } from "@/lib/server/queries";
+import { getLeaderboard } from "@/lib/server/queries";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Leaderboard" };
@@ -12,7 +12,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
   const { game: g } = await searchParams;
   const game = g === "cricket" ? "cricket" : "chess";
   const verified = isVerified(user);
-  const [rows, college] = await Promise.all([getLeaderboard(user, game), getCollegeName(user.collegeId)]);
+  const rows = await getLeaderboard(user, game);
 
   return (
     <div className="leaderboard-page space-y-5 rise">
