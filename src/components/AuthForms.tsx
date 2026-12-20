@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client/api";
 import { AVATARS } from "@/lib/constants";
@@ -12,7 +12,7 @@ function Shell({ title, sub, children }: { title: string; sub: string; children:
     <div className="rise">
       <div className="mb-8">
         <div className="mb-5 flex items-center gap-3">
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-lime text-2xl font-black text-black">C</span>
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-violet-300 text-2xl font-black text-violet-950">F</span>
           <span className="h-display text-2xl">FIASCO</span>
         </div>
         <h1 className="h-display text-4xl">{title}</h1>
@@ -33,7 +33,7 @@ export function LoginForm() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <Shell title="Welcome back." sub="Your campus. Your games. Your competition.">
+    <Shell title="Welcome back." sub="Good to have you back. Pick up where you left off.">
       <form
         className="space-y-4"
         onSubmit={async (e) => {
@@ -63,10 +63,10 @@ export function LoginForm() {
           {busy ? "Signing in…" : "Log in"}
         </button>
         <div className="flex justify-between text-sm">
-          <Link href="/forgot" className="font-bold text-muted hover:text-lime">
+          <Link href="/forgot" className="font-bold text-muted hover:text-violet-200">
             Forgot password?
           </Link>
-          <Link href="/register" className="font-bold text-lime">
+          <Link href="/register" className="font-bold text-violet-200">
             Create account
           </Link>
         </div>
@@ -103,7 +103,7 @@ export function RegisterForm() {
   }
 
   return (
-    <Shell title="Join the campus." sub="Create your player profile in under a minute.">
+    <Shell title="Join the campus." sub="Set up your profile and start playing with friends.">
       <form
         className="space-y-4"
         onSubmit={async (e) => {
@@ -124,7 +124,7 @@ export function RegisterForm() {
           <label className="label">Pick your avatar</label>
           <div className="grid grid-cols-6 gap-2">
             {AVATARS.map((a) => (
-              <button type="button" key={a.id} onClick={() => setF((p) => ({ ...p, avatar: a.id }))} className={`grid place-items-center rounded-2xl p-1.5 transition ${f.avatar === a.id ? "bg-lime/20 outline-2 outline-lime" : "hover:bg-panel-2"}`} aria-label={a.id}>
+              <button type="button" key={a.id} onClick={() => setF((p) => ({ ...p, avatar: a.id }))} className={`grid place-items-center rounded-2xl p-1.5 transition ${f.avatar === a.id ? "bg-violet-300/20 outline-2 outline-violet-300" : "hover:bg-violet-300/10"}`} aria-label={a.id}>
                 <Avatar id={a.id} size={44} />
               </button>
             ))}
