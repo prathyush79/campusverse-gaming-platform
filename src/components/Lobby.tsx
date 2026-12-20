@@ -112,7 +112,7 @@ export function Lobby({ game, verified, authenticated }: { game: "chess" | "cric
     {
       id: "computer", title: "Play Computer", sub: "Choose a difficulty and play at your pace", icon: "♟",
       body: game === "cricket" && !authenticated ? accountPrompt : (
-        <div className="space-y-4">
+        <div className="lobby-settings space-y-4">
           {LevelPicker}{ColorPicker}{game === "cricket" && Settings}
           <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => start("computer")}>{busy ? "Starting…" : "Start game"}</button>
         </div>
@@ -159,7 +159,7 @@ export function Lobby({ game, verified, authenticated }: { game: "chess" | "cric
   ];
 
   return (
-    <section className="space-y-3" aria-label={`${game === "chess" ? "Chess" : "Hand Cricket"} game modes`}>
+    <section className="lobby-shell space-y-3" aria-label={`${game === "chess" ? "Chess" : "Hand Cricket"} game modes`}>
       <div className="mb-4 flex items-end justify-between gap-3 px-1">
         <div><p className="eyebrow">SELECT YOUR MODE</p><p className="mt-1 text-sm text-muted">Pick your way into the game.</p></div>
         <span className="chip">{authenticated ? "PLAYER" : "GUEST"}</span>
@@ -167,7 +167,7 @@ export function Lobby({ game, verified, authenticated }: { game: "chess" | "cric
       {modes.map((m) => {
         const selected = open === m.id;
         return (
-          <article key={m.id} className={`glass-panel transition duration-200 ${selected ? "border-violet/40 bg-violet/5 shadow-[0_0_28px_rgba(99,102,241,0.08)]" : "hover:border-white/20"}`}>
+          <article key={m.id} className={`game-mode-card glass-panel transition duration-200 ${selected ? "border-violet/40 bg-violet/5 shadow-[0_0_28px_rgba(99,102,241,0.08)]" : "hover:border-white/20"}`}>
             <button type="button" className="flex min-h-16 w-full items-center gap-3 text-left sm:gap-4" aria-expanded={selected} onClick={() => setOpen(selected ? ("practice" as ModeId) : m.id)}>
               <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl border text-2xl font-black ${selected ? "border-violet/35 bg-violet/15 text-violet" : "border-white/10 bg-white/5 text-white/80"}`} aria-hidden="true">{m.icon}</span>
               <span className="min-w-0 flex-1">
