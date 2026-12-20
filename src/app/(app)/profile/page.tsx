@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Profile" };
 export default async function ProfilePage() {
   const user = await requireUser();
   const [p, depts] = await Promise.all([
-    getProfile(user.username),
+    getProfile(user.username, user.collegeId),
     user.collegeId ? db.select().from(departments).where(eq(departments.collegeId, user.collegeId)).orderBy(asc(departments.name)) : Promise.resolve([]),
   ]);
   if (!p) return null;
