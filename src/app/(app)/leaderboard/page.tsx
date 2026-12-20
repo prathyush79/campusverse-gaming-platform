@@ -17,8 +17,8 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
   return (
     <div className="leaderboard-page space-y-5 rise">
       <div>
-        <h1 className="h-display text-4xl">LEADERBOARD</h1>
-        <p className="mt-1 text-muted">{college ?? "Your college"} · ranked Quick Match results only</p>
+        <p className="eyebrow">THE RANKINGS</p><h1 className="h-display mt-2 text-4xl">Leaderboard</h1>
+        <p className="mt-1 text-muted">Ranked Quick Match results only</p>
       </div>
       <div className="leaderboard-switch seg">
         {(["chess", "cricket"] as const).map((x) => (
@@ -30,14 +30,14 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
       {!verified ? (
         <div className="card text-center">
           <p className="text-3xl">🔒</p>
-          <p className="mt-2 font-extrabold">College rankings are private</p>
-          <p className="text-sm text-muted">Verify your student status to see and join the leaderboard.</p>
+          <p className="mt-2 font-extrabold">Rankings unlock with verification</p>
+          <p className="text-sm text-muted">Complete the verification shown on your profile to view and join the rankings.</p>
         </div>
       ) : rows.length === 0 ? (
         <div className="card text-center">
           <p className="text-3xl">🏁</p>
           <p className="mt-2 font-extrabold">No ranked games yet</p>
-          <p className="text-sm text-muted">Win a Quick Match to be the first name on this board.</p>
+          <p className="text-sm text-muted">Play a ranked Quick Match to earn your place on the board.</p>
         </div>
       ) : (
         <ol className="space-y-2">
