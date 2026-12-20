@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Gamepad2, MessageCircle, Swords, Zap } from "lucide-react";
+import { ArrowUpRight, MessageCircle, Swords, Zap } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { QuickMatchButton } from "@/components/QuickMatchButton";
 import { CommunityPreview } from "@/components/CommunityPreview";
@@ -28,23 +28,20 @@ function GuestHome() {
         <Brand />
         <div className="flex items-center gap-2">
           <Link href="/login" className="daily-login">Log in</Link>
-          <Link href="/register" className="btn btn-primary btn-sm">Join</Link>
+          <Link href="/register" className="btn btn-primary btn-sm">Create account</Link>
         </div>
       </header>
-      <section className="daily-intro">
-        <p className="eyebrow">A PLACE TO DROP IN</p>
-        <h1 className="h-display">Less scrolling.<br /><span>More living.</span></h1>
-        <p className="mt-3 max-w-lg text-sm leading-6 text-white/55">Catch up with people, share a thought or start a quick game.</p>
-      </section>
       <CommunityPreview />
       <section className="daily-games-section">
-        <div className="daily-section-heading"><div><p className="eyebrow">TAKE A BREAK</p><h2 className="h-display mt-2 text-xl">Play something</h2></div><Link href="/play" className="section-link">All games <ArrowUpRight className="h-4 w-4" /></Link></div>
+        <div className="daily-section-heading">
+          <div><p className="eyebrow">TAKE A BREAK</p><h2 className="h-display mt-2 text-xl">Play something</h2></div>
+          <Link href="/play" className="section-link">All games <ArrowUpRight className="h-4 w-4" /></Link>
+        </div>
         <div className="grid gap-2 sm:grid-cols-2">
           <GameShortcut href="/play/chess" icon="♞" title="Chess" detail="A little strategy" />
           <GameShortcut href="/play/cricket" icon="🏏" title="Hand Cricket" detail="Quick rounds with friends" />
         </div>
       </section>
-      <section className="daily-join-note"><div><p className="font-bold">Make FIASCO yours.</p><p className="mt-1 text-xs text-white/45">Join to post, play and keep your progress.</p></div><Link href="/register" className="daily-join-link">Create account <ArrowRight className="h-4 w-4" /></Link></section>
     </main>
   );
 }
