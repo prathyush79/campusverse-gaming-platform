@@ -20,7 +20,7 @@ export function ProfileEditor({
   const [busy, setBusy] = useState(false);
 
   return (
-    <div className="space-y-3">
+    <div className="profile-editor space-y-3">
       <div className="flex gap-2">
         <button className="btn btn-ghost flex-1" onClick={() => setOpen(!open)}>
           {open ? "Close editor" : "Edit profile"}
@@ -38,7 +38,7 @@ export function ProfileEditor({
       </div>
       {open && (
         <form
-          className="card rise space-y-4"
+          className="profile-edit-form card rise space-y-4"
           onSubmit={async (e) => {
             e.preventDefault();
             setBusy(true);
