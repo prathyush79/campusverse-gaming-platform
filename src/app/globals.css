@@ -202,3 +202,49 @@ body {
   .community-post { padding: 1rem; }
   .community-post-body { font-size: .9rem; }
 }
+
+
+/* FIASCO Phase 4 — profile identity and discovery */
+.profile-page { color: var(--foreground); }
+.profile-hero,.profile-level-card,.profile-game-card,.profile-record-card,.profile-achievement,.profile-post-card,.profile-empty {
+  border: 1px solid rgba(196,181,253,.13); border-radius: 22px; background: linear-gradient(145deg,rgba(139,92,246,.10),rgba(255,255,255,.025) 58%),rgba(17,15,25,.82);
+  box-shadow: 0 14px 36px rgba(0,0,0,.14);
+}
+.profile-hero { padding: 22px; }
+.profile-avatar { box-shadow: 0 0 0 4px rgba(167,139,250,.12),0 0 28px rgba(139,92,246,.14); }
+.profile-eyebrow { color: #b9a5f8; font-size: 10px; font-weight: 850; letter-spacing: .17em; text-transform: uppercase; }
+.profile-verified { border:1px solid rgba(167,139,250,.25); border-radius:999px; background:rgba(139,92,246,.12); padding:5px 9px; color:#d7caff; font-size:9px; font-weight:850; letter-spacing:.1em; }
+.profile-bio { margin-top:18px; max-width:58ch; color:rgba(255,255,255,.82); font-size:14px; line-height:1.65; }
+.profile-meta { display:flex; flex-wrap:wrap; gap:8px; margin-top:17px; }
+.profile-meta span { border:1px solid rgba(255,255,255,.09); border-radius:999px; padding:6px 10px; color:rgba(255,255,255,.58); font-size:11px; font-weight:650; }
+.profile-actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:20px; }
+.profile-action-primary,.profile-action-secondary { display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:12px; padding:10px 14px; font-size:12px; font-weight:800; transition:background .2s,border-color .2s,transform .2s; }
+.profile-action-primary { background:#c4b5fd; color:#21153d; }
+.profile-action-primary:hover { background:#ddd6fe; transform:translateY(-1px); }
+.profile-action-secondary { border:1px solid rgba(196,181,253,.2); background:rgba(139,92,246,.08); color:#e4dcff; }
+.profile-action-secondary:hover { background:rgba(139,92,246,.16); }
+.profile-level-card { padding:20px; }
+.profile-progress { height:9px; overflow:hidden; border-radius:999px; background:rgba(255,255,255,.08); }
+.profile-progress>div { height:100%; border-radius:inherit; background:linear-gradient(90deg,#8b5cf6,#c4b5fd); box-shadow:0 0 18px rgba(167,139,250,.3); }
+.profile-game-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.profile-game-card { padding:17px; }
+.profile-record-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; text-align:center; }
+.profile-record-card { padding:13px 6px; }
+.profile-record-card p:last-child { margin-top:3px; color:rgba(255,255,255,.48); font-size:9px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.profile-section { min-width:0; }
+.profile-achievement { min-height:118px; padding:12px 8px; text-align:center; }
+.profile-achievement.is-earned { border-color:rgba(167,139,250,.32); background:linear-gradient(145deg,rgba(139,92,246,.13),rgba(255,255,255,.025)); }
+.profile-achievement.is-locked { opacity:.45; }
+.profile-post-card,.profile-empty { padding:16px; }
+.profile-post-category { border-radius:999px; background:rgba(139,92,246,.15); padding:5px 9px; color:#d5c7ff; font-size:10px; font-weight:800; }
+.profile-editor .btn-primary { background:#a78bfa; color:#21153d; }
+.profile-editor .btn-primary:hover { background:#c4b5fd; }
+.profile-edit-form { border-color:rgba(196,181,253,.16); background:rgba(20,17,30,.9); }
+.profile-editor input:focus,.profile-editor select:focus,.profile-editor textarea:focus { border-color:rgba(196,181,253,.65); outline-color:rgba(167,139,250,.25); }
+@media(max-width:420px) {
+ .profile-hero { padding:17px; }
+ .profile-game-card { padding:14px 12px; }
+ .profile-record-grid { gap:6px; }
+ .profile-record-card { padding:11px 3px; }
+ .profile-achievement { min-height:112px; padding:10px 5px; }
+}
