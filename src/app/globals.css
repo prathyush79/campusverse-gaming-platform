@@ -169,3 +169,36 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .game-card,.community-tile,.section-link { transition:none !important; }
 }
+
+
+/* FIASCO community — social-first feed, consistent with the global violet system */
+.community-shell { max-width: 1120px; }
+.community-header { padding: .25rem 0 1.15rem; }
+.community-header h1 { letter-spacing: -.065em; }
+.community-scope > [role="group"] { border-radius: 999px; padding: .28rem; background: rgba(255,255,255,.035); }
+.community-scope > [role="group"] button { border-radius: 999px; min-height: 2.35rem; }
+.community-tabs { gap: .35rem; border: 0; padding: .35rem; border-radius: 1rem; background: rgba(255,255,255,.035); }
+.community-tabs button { border: 0 !important; border-radius: .75rem; padding: .7rem 1rem; }
+.community-tabs button[class*="border-violet"] { background: rgba(185,157,255,.13); color: #e5dcff; box-shadow: inset 0 0 0 1px rgba(201,184,255,.12); }
+.community-composer { border-color: rgba(201,184,255,.17); background: linear-gradient(135deg,rgba(35,27,52,.86),rgba(17,14,25,.9)); box-shadow: 0 18px 48px rgba(0,0,0,.16); }
+.community-composer textarea { min-height: 6.2rem; background: rgba(5,4,10,.24); border-radius: .95rem; }
+.community-post { border-color: rgba(201,184,255,.12); background: linear-gradient(145deg,rgba(24,20,35,.92),rgba(15,13,22,.94)); border-radius: 1.2rem; box-shadow: 0 12px 35px rgba(0,0,0,.12); transition: border-color .18s, transform .18s, background .18s; }
+.community-post:hover { border-color: rgba(201,184,255,.23); }
+.community-avatar { border: 1px solid rgba(201,184,255,.24); background: linear-gradient(145deg,rgba(171,143,255,.24),rgba(104,75,151,.13)); color: #e1d6ff; font-weight: 800; }
+.community-post-body { font-size: .925rem; line-height: 1.8; color: rgba(255,255,255,.88); }
+.community-content-card { border-color: rgba(201,184,255,.12); border-radius: 1.2rem; background: linear-gradient(145deg,rgba(24,20,35,.88),rgba(15,13,22,.92)); }
+.community-shell input:not([type="checkbox"]), .community-shell textarea, .community-shell select { border-radius: .8rem; }
+.community-shell button:focus-visible, .community-shell a:focus-visible, .community-shell input:focus-visible, .community-shell textarea:focus-visible, .community-shell select:focus-visible { outline: 2px solid rgba(201,184,255,.8); outline-offset: 2px; }
+.community-shell article button { transition: color .16s, background .16s, border-color .16s; }
+.community-shell [aria-label="Choose community"] button { padding-inline: 1rem; }
+.community-shell .community-header > div:first-child > p { color: #c9b8ff; }
+@media (max-width: 639px) {
+  .community-shell { padding-top: 1.1rem; }
+  .community-header { align-items: flex-start; }
+  .community-header h1 { font-size: 2rem; line-height: 1.05; }
+  .community-tabs { position: sticky; top: .35rem; z-index: 12; overflow-x: auto; scrollbar-width: none; }
+  .community-tabs::-webkit-scrollbar { display: none; }
+  .community-tabs button { padding: .65rem .85rem; }
+  .community-post { padding: 1rem; }
+  .community-post-body { font-size: .9rem; }
+}
