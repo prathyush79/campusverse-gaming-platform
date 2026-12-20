@@ -70,13 +70,13 @@ export function CricketMatch({
   };
 
   return (
-    <div className="mx-auto max-w-xl space-y-4">
+    <div className="cricket-match-layout mx-auto max-w-xl space-y-4">
       <div className="flex gap-3">
         <Card s="p1" />
         <Card s="p2" />
       </div>
 
-      <div className="card flex items-center justify-between !py-3 text-sm font-bold">
+      <div className="cricket-score-strip card flex items-center justify-between !py-3 text-sm font-bold">
         <span>
           Innings {st.innings} · Over {overStr(st.balls)}/{st.overs}
         </span>
@@ -95,7 +95,7 @@ export function CricketMatch({
       )}
 
       {/* last delivery */}
-      <div className="card min-h-32 text-center">
+      <div className="cricket-last-ball card min-h-32 text-center">
         {last ? (
           <div key={st.log.length} className="pop">
             <p className="label">Last ball · Innings {last.inn}</p>
@@ -130,7 +130,7 @@ export function CricketMatch({
               <>⚾ You’re <span className="text-violet">bowling</span> — guess their number to take the wicket.</>
             )}
           </p>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="cricket-pick-grid grid grid-cols-3 gap-3">
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <button
                 key={n}
