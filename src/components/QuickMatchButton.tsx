@@ -76,9 +76,9 @@ export function QuickMatchButton({
       </button>
       {err && <p className="mt-2 text-sm font-semibold text-ember">{err}</p>}
       {searching && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/95 p-6">
-          <div className="pop w-full max-w-sm text-center">
-            <div className="mx-auto mb-6 h-20 w-20 animate-spin rounded-full border-4 border-line border-t-lime" />
+        <div className="quick-match-overlay fixed inset-0 z-50 grid place-items-center bg-ink/95 p-6">
+          <div className="quick-match-dialog pop w-full max-w-sm text-center">
+            <div className="mx-auto mb-6 h-20 w-20 animate-spin rounded-full border-4 border-line border-t-violet" />
             <h2 className="h-display text-3xl">Finding an opponent</h2>
             <p className="mt-2 text-muted">
               {GAME_LABEL[game]} · students from your college only · {secs}s
