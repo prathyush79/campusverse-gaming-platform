@@ -16,7 +16,7 @@ export function ProfileView({ p, showHistoryLinks = false }: { p: P; showHistory
         <div className="flex items-start gap-4">
           <Avatar id={u.avatar} size={88} className="profile-avatar" />
           <div className="min-w-0 flex-1">
-            <p className="profile-eyebrow">PLAYER PROFILE</p>
+            <p className="profile-eyebrow">{showHistoryLinks ? "YOUR PROFILE" : "COMMUNITY PROFILE"}</p>
             <h1 className="h-display mt-1 truncate text-3xl">{u.displayName}</h1>
             <p className="mt-1 text-sm font-semibold text-violet-200">@{u.username}</p>
             {u.verification === "verified" && <span className="profile-verified mt-3 inline-flex items-center gap-1.5"><span>✓</span> VERIFIED</span>}
@@ -29,8 +29,17 @@ export function ProfileView({ p, showHistoryLinks = false }: { p: P; showHistory
           <span>Level {lv.level}</span>
         </div>
         <div className="profile-actions">
-          <Link href="/leaderboard" className="profile-action-primary">Discover players <span>↗</span></Link>
-          <Link href="/friends" className="profile-action-secondary">Your circle</Link>
+          {showHistoryLinks ? (
+            <>
+              <Link href="/leaderboard" className="profile-action-primary">Explore players <span>↗</span></Link>
+              <Link href="/friends" className="profile-action-secondary">Your friends</Link>
+            </>
+          ) : (
+            <>
+              <Link href="/profile" className="profile-action-primary">My profile <span>↗</span></Link>
+              <Link href="/community" className="profile-action-secondary">Community</Link>
+            </>
+          )}
         </div>
       </section>
       <section className="profile-level-card">
@@ -67,11 +76,11 @@ export function ProfileView({ p, showHistoryLinks = false }: { p: P; showHistory
         </div>
       </section>
       <section className="profile-section">
-        <div className="mb-3 flex items-end justify-between gap-3"><div><p className="profile-eyebrow">COMMUNITY</p><h2 className="h-display text-2xl">Recent posts</h2></div><Link href="/community" className="text-xs font-bold text-violet-200 hover:text-white">Open lounge ↗</Link></div>
+        <div className="mb-3 flex items-end justify-between gap-3"><div><p className="profile-eyebrow">COMMUNITY</p><h2 className="h-display text-2xl">Recent posts</h2></div><Link href="/community" className="text-xs font-bold text-violet-200 hover:text-white">View community ↗</Link></div>
         {posts.length ? <div className="space-y-3">{posts.map((post) => <article key={post.id} className="profile-post-card">
           <div className="mb-2 flex items-center justify-between gap-3"><span className="profile-post-category">{post.category}</span><span className="text-xs text-muted">{new Date(post.createdAt).toLocaleDateString()}</span></div>
           <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{post.body}</p>
-        </article>)}</div> : <div className="profile-empty"><p className="font-semibold">No public posts yet</p><p className="mt-1 text-sm text-muted">When this player shares a global discussion, it will appear here.</p></div>}
+        </article>)}</div> : <div className="profile-empty"><p className="font-semibold">No public posts yet</p><p className="mt-1 text-sm text-muted">When this player shares a community discussion, it will appear here.</p></div>}
       </section>
       <section className="profile-section">
         <div className="mb-3"><p className="profile-eyebrow">RECENT ACTIVITY</p><h2 className="h-display text-2xl">Match history</h2></div>
