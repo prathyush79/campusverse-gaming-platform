@@ -15,8 +15,8 @@ export default async function PlayLobby({ params }: { params: Promise<{ game: st
   const user = await getCurrentUser();
   const c = COPY[game];
   return (
-    <div className="space-y-6 rise">
-      <div className={`relative overflow-hidden rounded-3xl border p-6 ${c.tone}`} style={game === "cricket" ? { background: "#16152b" } : undefined}>
+    <div className="game-lobby-page space-y-6 rise">
+      <div className={`game-lobby-hero relative overflow-hidden rounded-3xl border p-6 ${c.tone}`} style={game === "cricket" ? { background: "#16152b" } : undefined}>
         <span className="absolute -right-2 -top-6 select-none text-[9rem] leading-none opacity-15">{c.glyph}</span>
         <h1 className="h-display text-4xl">{c.title}</h1>
         <p className="mt-2 max-w-sm text-white/70">{c.sub}</p>
