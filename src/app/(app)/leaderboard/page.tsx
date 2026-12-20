@@ -15,12 +15,12 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
   const [rows, college] = await Promise.all([getLeaderboard(user, game), getCollegeName(user.collegeId)]);
 
   return (
-    <div className="space-y-5 rise">
+    <div className="leaderboard-page space-y-5 rise">
       <div>
         <h1 className="h-display text-4xl">LEADERBOARD</h1>
         <p className="mt-1 text-muted">{college ?? "Your college"} · ranked Quick Match results only</p>
       </div>
-      <div className="seg">
+      <div className="leaderboard-switch seg">
         {(["chess", "cricket"] as const).map((x) => (
           <Link key={x} href={`/leaderboard?game=${x}`} replace scroll={false} data-on={game === x}>
             {x === "chess" ? "Chess" : "Hand Cricket"}
@@ -45,7 +45,7 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
             const me = r.id === user.id;
             return (
               <li key={r.id}>
-                <Link href={`/player/${r.username}`} className={`card flex items-center gap-3 transition hover:border-lime-dim ${me ? "border-lime/60 bg-forest" : ""}`}>
+                <Link href={`/player/${r.username}`} className={`leaderboard-row-card card flex items-center gap-3 transition ${me ? "is-current" : ""}`}>
                   <span className={`h-display w-9 text-center text-2xl ${i === 0 ? "text-lime" : i === 1 ? "text-violet" : i === 2 ? "text-ember" : "text-muted"}`}>{i + 1}</span>
                   <Avatar id={r.avatar} size={44} />
                   <div className="min-w-0 flex-1">
