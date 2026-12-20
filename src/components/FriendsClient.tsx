@@ -55,17 +55,17 @@ export function FriendsClient({
   }
 
   return (
-    <div className="space-y-7">
+    <div className="friends-page space-y-7">
       {!verified && (
         <div className="card text-center">
           <p className="text-3xl">🔒</p>
-          <p className="mt-2 font-extrabold">Friends are for verified students</p>
-          <p className="text-sm text-muted">Once your college membership is verified you can add classmates and challenge them.</p>
+          <p className="mt-2 font-extrabold">Friends & challenges need verification</p>
+          <p className="text-sm text-muted">Complete the membership verification shown on your profile to add friends and send challenges.</p>
         </div>
       )}
 
       <form
-        className="flex gap-2"
+        className="friends-add-form flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (!username.trim()) return;
@@ -133,7 +133,7 @@ export function FriendsClient({
           <div className="card text-center">
             <p className="text-3xl">🤝</p>
             <p className="mt-2 font-extrabold">No friends yet</p>
-            <p className="text-sm text-muted">Add a classmate by username to start challenging them.</p>
+            <p className="text-sm text-muted">Find people by username to connect and play together.</p>
           </div>
         ) : (
           <div className="space-y-2">
