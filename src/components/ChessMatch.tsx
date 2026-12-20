@@ -93,8 +93,8 @@ export function ChessMatch({
   );
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,620px)_1fr]">
-      <div className="space-y-2">
+    <div className="chess-match-layout grid gap-4 lg:grid-cols-[minmax(0,620px)_1fr]">
+      <div className="chess-board-column space-y-2">
         {oppBar}
         <ChessBoard fen={fen} orientation={myColor} lastMove={lastMove} myColor={myColor} disabled={!myTurn} onMove={onMove} />
         {meBar}
@@ -103,7 +103,7 @@ export function ChessMatch({
         )}
       </div>
 
-      <div className="space-y-3">
+      <div className="chess-controls-column space-y-3">
         {err && <p className="rounded-xl border border-danger/40 bg-danger/10 px-4 py-2 text-sm font-semibold text-red-300">{err}</p>}
         {!active && view.status === "finished" && (
           <ResultCard outcome={outcome} reason={view.endReason} ratingChange={view.ratingChange[meSeat]} xp={view.xp[meSeat]}>
