@@ -286,8 +286,13 @@ export async function getView(userId: string, id: string) {
   const [p1, p2] = await Promise.all([playerInfo(m.player1Id, m.game), playerInfo(m.player2Id, m.game)]);
   let state: unknown = m.state;
   if (m.game === "cricket") {
-    const s = m.state as CricketState;
-    state = { ...s, picks: { p1: s.picks?.p1 !== undefined, p2: s.picks?.p2 !== undefined }, myPick: s.picks?.[seat] ?? null };
+    if ((m.config as Record<string, unknown>)?.format === "squad") {
+      const s = m.state as SquadCricketState;
+      state = { ...s, picks: { p1: s.picks?.p1 !== undefined, p2: s.picks?.p2 !== undefined }, myPick: s.picks?.[seat] ?? null };
+    } else {
+      const s = m.state as CricketState;
+      state = { ...s, picks: { p1: s.picks?.p1 !== undefined, p2: s.picks?.p2 !== undefined }, myPick: s.picks?.[seat] ?? null };
+    }
   }
   let rematch: { status: string; matchId: string | null; fromMe: boolean } | null = null;
   if (m.status === "finished") {
@@ -468,6 +473,7 @@ export async function act(userId: string, id: string, action: Record<string, unk
     }
     if (m.status !== "active") throw new HttpError("This match is not in progress.", 409);
     if (m.game === "chess") await chessAction(tx, m, userId, seat, action);
+    else if ((m.config as Record<string, unknown>)?.format === "squad") await squadCricketAction(tx, m, seat, action);
     else await cricketAction(tx, m, seat, action);
   });
   return { ok: true };
