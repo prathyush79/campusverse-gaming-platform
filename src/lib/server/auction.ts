@@ -77,7 +77,8 @@ export async function startAuction(userId: string, codeRaw: string) {
     const members = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id));
     if (members.length < SETTINGS.minTeams) throw new HttpError("At least 2 team managers must join.");
     const playerIds = AUCTION_PLAYERS.map((p) => p.id);
-    const state: AuctionState = { playerIds, lotIndex: 0, currentBid: 0, currentBidderMemberId: null, endsAt: Date.now() + SETTINGS.timerSeconds * 1000, soldPlayerIds: [], unsoldPlayerIds: [] };
+    const roomSettings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>) };
+    const state: AuctionState = { playerIds, lotIndex: 0, currentBid: 0, currentBidderMemberId: null, endsAt: Date.now() + roomSettings.timerSeconds * 1000, soldPlayerIds: [], unsoldPlayerIds: [] };
     await tx.update(auctionRooms).set({ status: "live", state, startedAt: new Date(), updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
     return { ok: true };
   });
@@ -142,7 +143,7 @@ export async function advanceAuction(userId: string, codeRaw: string) {
     if (completed) {
       await tx.update(auctionRooms).set({ status: "completed", state: { ...state, endsAt: null }, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
     } else {
-      state.endsAt = Date.now() + SETTINGS.timerSeconds * 1000;
+      state.endsAt = Date.now() + ({ ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>) }).timerSeconds * 1000;
       await tx.update(auctionRooms).set({ state, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
     }
     return { ok: true, completed };
