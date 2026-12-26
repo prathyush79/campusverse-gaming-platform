@@ -18,9 +18,9 @@ export function FullSquadCricket({ view, send, err, onExit }: {
   const st = view.state as PublicState;
   const me = view.yourSeat;
   const active = view.status === "active";
-  const batter = squadBatterOf(st as SquadCricketState);
-  const battingPlayer = squadCurrentBatter(st as SquadCricketState);
-  const bowlingPlayer = squadCurrentBowler(st as SquadCricketState);
+  const batter = squadBatterOf(st as unknown as SquadCricketState);
+  const battingPlayer = squadCurrentBatter(st as unknown as SquadCricketState);
+  const bowlingPlayer = squadCurrentBowler(st as unknown as SquadCricketState);
   const [busy, setBusy] = useState(false);
   const [confirmQuit, setConfirmQuit] = useState(false);
   const waiting = st.myPick !== null && !st.picks[other(me)];
@@ -46,7 +46,7 @@ export function FullSquadCricket({ view, send, err, onExit }: {
 
     <div className="card flex flex-wrap items-center justify-between gap-2 !py-3 text-sm font-bold">
       <span>INNINGS {st.innings} · OVER {overText(st.balls)}/{st.overs}</span>
-      {st.innings === 2 && st.target !== null ? <span className="text-ember">Need {Math.max(0, st.target - st.scores[batter])} runs</span> : <span className="text-muted">{squadMaxBalls(st as SquadCricketState) - st.balls} balls left</span>}
+      {st.innings === 2 && st.target !== null ? <span className="text-ember">Need {Math.max(0, st.target - st.scores[batter])} runs</span> : <span className="text-muted">{squadMaxBalls(st as unknown as SquadCricketState) - st.balls} balls left</span>}
     </div>
 
     {st.innings === 2 && st.balls === 0 && active && firstScore !== null && <div className="rounded-2xl border border-violet/40 bg-violet/10 p-3 text-center text-sm font-bold">Innings break · Target {st.target}</div>}
