@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, Gavel, Plus, Users } from "lucide-react";
 
 type Room = { code: string; name: string; status: string; createdAt: string };
 async function request(url: string, init?: RequestInit) {
-  const response = await fetch(url, { ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
+  const response = await fetch(url, { cache: "no-store", ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "Something went wrong.");
   return data;
@@ -17,8 +17,8 @@ export function AuctionHome() {
   const [teamName, setTeamName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function refresh() { const data = await request("/api/auction"); setRooms(data.rooms); }
-  useEffect(() => { refresh().catch((e) => setError(e.message)); }, []);
+  const refresh = useCallback(async () => { const data = await request("/api/auction"); setRooms(data.rooms); }, []);
+  useEffect(() => { refresh().catch((e) => setError(e.message)); }, [refresh]);
   async function create() {
     setBusy(true); setError("");
     try { const room = await request("/api/auction", { method: "POST", body: JSON.stringify({ name }) }); window.location.href = `/auction/${room.code}`; }

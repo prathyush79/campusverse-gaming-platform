@@ -5,7 +5,7 @@ import { ArrowLeft, Clock3, Gavel, ShieldCheck, Users } from "lucide-react";
 type Player = { id: string; name: string; country: string; role: string; basePrice: number };
 type Member = { id: string; userId: string; displayName: string; teamName: string; budgetRemaining: number; squad: {playerId:string;price:number}[] };
 type RoomData = { code:string;name:string;status:string;hostId:string;isHost:boolean;settings:{budget:number;squadSize:number;increment:number;timerSeconds:number};state:{lotIndex:number;currentBid:number;currentBidderMemberId:string|null;endsAt:number|null;playerIds:string[];soldPlayerIds:string[];unsoldPlayerIds:string[]};currentPlayer:Player|null;members:Member[];myMemberId:string;bids:{amount:number;playerId:string;teamName:string;createdAt:string}[];players:Player[] };
-async function call(url:string,init?:RequestInit){const r=await fetch(url,{...init,headers:{"Content-Type":"application/json",...init?.headers}});const d=await r.json();if(!r.ok)throw new Error(d.error||"Request failed.");return d;}
+async function call(url:string,init?:RequestInit){const r=await fetch(url,{cache:"no-store",...init,headers:{"Content-Type":"application/json",...init?.headers}});const d=await r.json();if(!r.ok)throw new Error(d.error||"Request failed.");return d;}
 export function AuctionRoom({code}:{code:string}){
  const [data,setData]=useState<RoomData|null>(null);const [error,setError]=useState("");const [busy,setBusy]=useState(false);const [now,setNow]=useState(Date.now());
  const refresh=useCallback(async()=>{try{setData(await call(`/api/auction/${code}`));setError("");}catch(e){setError(e instanceof Error?e.message:"Could not load auction.");}},[code]);
