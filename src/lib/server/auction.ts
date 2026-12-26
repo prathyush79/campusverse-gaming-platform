@@ -6,6 +6,7 @@ import { AUCTION_PLAYERS } from "@/lib/auction/players";
 import { HttpError } from "@/lib/server/http";
 
 const SETTINGS = { teamLimit: 8, minTeams: 2, budget: 120, squadSize: 11, increment: 1, timerSeconds: 18 };
+const TEAM_COLORS = ["#ff7968", "#55c7a5", "#78a9ff", "#d6a6ff", "#f0bd62", "#68d4df", "#f18ab3", "#b4d77a"] as const;
 type SquadPick = { playerId: string; price: number };
 type AuctionState = { playerIds: string[]; lotIndex: number; currentBid: number; currentBidderMemberId: string | null; endsAt: number | null; soldPlayerIds: string[]; unsoldPlayerIds: string[] };
 const roomCode = () => crypto.randomBytes(4).toString("hex").toUpperCase();
@@ -61,11 +62,24 @@ export async function getAuctionRoom(userId: string, codeRaw: string) {
   return {
     code: room.code, name: room.name, status: room.status, hostId: room.hostId, isHost: room.hostId === userId,
     settings: room.settings, state: room.state, currentPlayer,
-    members: members.map(({ member, user }) => ({ id: member.id, userId: member.userId, displayName: user.displayName, teamName: member.teamName, budgetRemaining: member.budgetRemaining, squad: member.squad as SquadPick[] })),
+    members: members.map(({ member, user }) => ({ id: member.id, userId: member.userId, displayName: user.displayName, teamName: member.teamName, teamColor: member.teamColor, budgetRemaining: member.budgetRemaining, squad: member.squad as SquadPick[] })),
     myMemberId: mine.member.id,
-    bids: bids.map(({ bid, member }) => ({ amount: bid.amount, playerId: bid.playerId, teamName: member.teamName, createdAt: bid.createdAt })),
+    bids: bids.map(({ bid, member }) => ({ amount: bid.amount, playerId: bid.playerId, teamName: member.teamName, teamColor: member.teamColor, createdAt: bid.createdAt })),
     players: AUCTION_PLAYERS,
   };
+}
+
+export async function setAuctionTeamColor(userId: string, codeRaw: string, colorRaw: string) {
+  const color = colorRaw.trim().toLowerCase();
+  if (!(TEAM_COLORS as readonly string[]).includes(color)) throw new HttpError("Choose one of the available team colours.", 400);
+  return db.transaction(async (tx) => {
+    const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, codeRaw.toUpperCase())).for("update");
+    if (!room) throw new HttpError("Auction room not found.", 404);
+    const [member] = await tx.select().from(auctionMembers).where(and(eq(auctionMembers.roomId, room.id), eq(auctionMembers.userId, userId)));
+    if (!member) throw new HttpError("Join this private auction first.", 403);
+    await tx.update(auctionMembers).set({ teamColor: color }).where(eq(auctionMembers.id, member.id));
+    return { ok: true, teamColor: color };
+  });
 }
 
 export async function startAuction(userId: string, codeRaw: string) {
