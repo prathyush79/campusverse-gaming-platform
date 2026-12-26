@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Activity, BadgeCheck, BriefcaseBusiness, Clock3, Crown, Gavel, Medal, MessageSquare, Settings2, ShieldCheck, Sparkles, Trophy, Users, Wallet, Zap, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Activity, BadgeCheck, BriefcaseBusiness, Clock3, Crown, Gavel, Medal, MessageSquare, Settings2, ShieldCheck, Sparkles, Trophy, Users, Wallet, Zap, Volume2, VolumeX, Copy, Check } from "lucide-react";
 
 type Player = { id: string; name: string; country: string; role: string; basePrice: number };
 type SquadPick = { playerId: string; price: number };
@@ -45,6 +45,7 @@ export function AuctionRoom({ code }: { code: string }) {
   const [now, setNow] = useState(Date.now());
   const [bidIncrement, setBidIncrement] = useState(1);
   const [soundOn, setSoundOn] = useState(false);
+  const [roomCodeCopied, setRoomCodeCopied] = useState(false);
   const [lotTab, setLotTab] = useState<"upcoming" | "sold" | "unsold">("upcoming");
   const [lotSearch, setLotSearch] = useState("");
   const [playerPoolFilter, setPlayerPoolFilter] = useState("All");
@@ -76,6 +77,15 @@ export function AuctionRoom({ code }: { code: string }) {
     if (!soundOn && typeof window !== "undefined" && window.AudioContext) { audioRef.current ??= new window.AudioContext(); void audioRef.current.resume(); }
     setSoundOn((value) => !value);
   }
+  async function copyRoomCode() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setRoomCodeCopied(true);
+      window.setTimeout(() => setRoomCodeCopied(false), 1600);
+    } catch {
+      setError("Could not copy the room code. Please copy it manually.");
+    }
+  }
   const refresh = useCallback(async () => {
     // A slow response must not overlap with the next polling tick.
     if (refreshInFlightRef.current) return;
@@ -102,12 +112,15 @@ export function AuctionRoom({ code }: { code: string }) {
     lastBidRef.current = bid; lastSoldRef.current = sold; lastUnsoldRef.current = unsold; lastSecondRef.current = liveRemaining;
   }, [data?.state?.currentBid, data?.state?.soldPlayerIds?.length, data?.state?.unsoldPlayerIds?.length, liveRemaining, soundOn]);
 
+  const inFinalCountdown = liveRemaining > 0 && liveRemaining <= 3;
   useEffect(() => {
     refresh();
-    const poll = setInterval(refresh, 1500);
+    // Poll more frequently only during the final seconds so a remote bid
+    // clears the countdown promptly without increasing normal room traffic.
+    const poll = setInterval(refresh, inFinalCountdown ? 400 : 1500);
     const clock = setInterval(() => setNow(Date.now()), 250);
     return () => { clearInterval(poll); clearInterval(clock); };
-  }, [refresh]);
+  }, [refresh, inFinalCountdown]);
 
   async function action(actionName: string, increment?: number) {
     setBusy(true); setError("");
@@ -181,7 +194,7 @@ export function AuctionRoom({ code }: { code: string }) {
         <Link href="/auction" className="auction-back"><ArrowLeft className="h-4 w-4" /><span>AUCTIONS</span></Link>
         <div className="auction-brand"><span className="auction-brand-mark">F</span><span>FIASCO <i>AUCTION</i></span></div>
         <div className="auction-room-actions">
-          <span className="auction-room-code"><span>ROOM</span><b>{code}</b><button type="button" aria-label="Copy room code" onClick={() => navigator.clipboard?.writeText(code)}><Zap className="h-3.5 w-3.5" /></button></span>
+          <span className="auction-room-code"><span>ROOM</span><b>{code}</b><button type="button" aria-label={roomCodeCopied ? "Room code copied" : "Copy room code"} title={roomCodeCopied ? "Copied" : "Copy room code"} onClick={() => void copyRoomCode()}>{roomCodeCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}</button></span>
           <button type="button" onClick={toggleSound} className="auction-sound" aria-label={soundOn ? "Mute auction sounds" : "Enable auction sounds"}>{soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}</button>
         </div>
       </div>
