@@ -39,6 +39,8 @@ export function AuctionRoom({ code }: { code: string }) {
     catch (e) { setError(e instanceof Error ? e.message : "Could not load auction."); }
   }, [code]);
 
+  const sortedMembers = useMemo(() => [...(data?.members ?? [])].sort((a, b) => b.squad.length - a.squad.length || b.budgetRemaining - a.budgetRemaining), [data?.members]);
+
   useEffect(() => {
     refresh();
     const poll = setInterval(refresh, 1800);
@@ -74,8 +76,6 @@ export function AuctionRoom({ code }: { code: string }) {
   const soldCount = state.soldPlayerIds?.length ?? 0;
   const totalLots = state.playerIds?.length ?? data.players.length;
   const progress = totalLots ? Math.min(100, (state.lotIndex / totalLots) * 100) : 0;
-  const sortedMembers = useMemo(() => [...data.members].sort((a, b) => b.squad.length - a.squad.length || b.budgetRemaining - a.budgetRemaining), [data.members]);
-
   return (
     <div className="rise mx-auto max-w-6xl space-y-5 pb-10">
       <div className="flex items-center justify-between gap-3">
