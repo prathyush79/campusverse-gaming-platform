@@ -214,7 +214,7 @@ export function AuctionRoom({ code }: { code: string }) {
             {data.isHost ? <button className="btn btn-primary w-full !min-h-14" disabled={busy || data.members.length < 2} onClick={() => action("start")}>{busy ? "Preparing auction…" : "Launch the auction"} <Gavel className="h-4 w-4" /></button> : <p className="rounded-xl border border-white/10 bg-white/[.03] p-3 text-sm text-muted">You’re in. Waiting for the host to start the auction.</p>}
           </div>
 
-          <div className="card !p-4 sm:!p-6">
+          <div className="card auction-player-pool !p-4 sm:!p-6">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div><p className="eyebrow">THE PLAYER DRAFT</p><h2 className="h-display mt-1 text-2xl sm:text-3xl">Players going under the hammer</h2><p className="mt-1 text-xs text-muted">This is the complete auction pool, in the exact order players will appear.</p></div>
               <div className="rounded-xl border border-violet/25 bg-violet/10 px-4 py-2 text-right"><p className="text-xl font-black text-lavender">{data.players.length}</p><p className="text-[9px] font-black uppercase tracking-widest text-muted">Players in pool</p></div>
@@ -224,7 +224,7 @@ export function AuctionRoom({ code }: { code: string }) {
               <div className="flex gap-1.5 overflow-x-auto pb-1">{["All","Batter","Bowler","All-rounder","Wicketkeeper"].map((role)=> <button key={role} type="button" onClick={()=>setPlayerPoolFilter(role)} aria-pressed={playerPoolFilter===role} className={"shrink-0 rounded-lg border px-3 py-2 text-[10px] font-black transition " +(playerPoolFilter===role?"border-violet/50 bg-violet/20 text-lavender":"border-white/10 bg-white/[.03] text-white/55 hover:text-white")}>{role}</button>)}</div>
             </div>
             <div className="mt-4 flex items-center justify-between border-b border-white/10 pb-2 text-[9px] font-black uppercase tracking-[.16em] text-muted"><span>Player · Country · Role</span><span>Base price</span></div>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{data.players.map((item,index)=>({item,index})).filter(({item})=>(playerPoolFilter==="All"||item.role===playerPoolFilter)&&(`${item.name} ${item.country}`.toLowerCase().includes(playerPoolSearch.trim().toLowerCase()))).map(({item,index})=><div key={item.id} className="group flex min-w-0 items-center gap-3 rounded-xl border border-white/[.07] bg-white/[.025] px-3 py-3 transition hover:border-violet/35 hover:bg-violet/[.05]">
+            <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{data.players.map((item,index)=>({item,index})).filter(({item})=>(playerPoolFilter==="All"||item.role===playerPoolFilter)&&(`${item.name} ${item.country}`.toLowerCase().includes(playerPoolSearch.trim().toLowerCase()))).map(({item,index})=><div key={item.id} className="auction-player-row group flex min-w-0 items-center gap-3 rounded-xl border border-white/[.07] bg-white/[.025] px-3 py-3 transition">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-violet/10 text-[10px] font-black text-lavender">{String(index+1).padStart(2,"0")}</span>
               <div className="min-w-0 flex-1"><p className="truncate text-xs font-black sm:text-sm">{item.name}</p><p className="mt-1 truncate text-[9px] uppercase tracking-wider text-muted">{item.country} <span className="px-1 text-white/20">·</span> {item.role}</p></div>
               <div className="shrink-0 text-right"><p className="text-xs font-black text-lavender">{money(item.basePrice,data.settings.budget)}</p><p className="text-[8px] uppercase tracking-wider text-muted">Base</p></div>
@@ -284,7 +284,7 @@ export function AuctionRoom({ code }: { code: string }) {
 
 
           </div>
-          <section className="card !overflow-hidden !p-0">
+          <section className="card auction-league-hub !overflow-hidden !p-0">
             <div className="border-b border-white/10 bg-white/[.025] p-3 sm:p-4">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <div><p className="eyebrow">AUCTION CONTROL CENTRE</p><h3 className="h-display mt-1 text-xl sm:text-2xl">League hub</h3></div>
@@ -311,7 +311,7 @@ export function AuctionRoom({ code }: { code: string }) {
               {infoTab === "squads" && (
                 <div>
                   <div className="mb-4 flex flex-wrap items-end justify-between gap-2"><div><p className="eyebrow">FRANCHISE OVERVIEW</p><h4 className="h-display mt-1 text-xl">Every squad, side by side</h4></div><p className="text-xs text-muted">Live purse · signed players · team colours</p></div>
-                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{sortedMembers.map((member, index) => { const accent = member.teamColor || teamColor(member.teamName); const spent = member.squad.reduce((sum, pick) => sum + pick.price, 0); const isMine = member.id === data.myMemberId; return <article key={member.id} className={"overflow-hidden rounded-2xl border " + (isMine ? "border-violet/45 bg-violet/[.07]" : "border-white/10 bg-white/[.025]")}>
+                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{sortedMembers.map((member, index) => { const accent = member.teamColor || teamColor(member.teamName); const spent = member.squad.reduce((sum, pick) => sum + pick.price, 0); const isMine = member.id === data.myMemberId; return <article key={member.id} className={"auction-squad-card overflow-hidden rounded-2xl border " + (isMine ? "border-violet/45 bg-violet/[.07]" : "border-white/10 bg-white/[.025]")}>
                     <div className="flex items-center justify-between gap-2 border-b border-white/[.07] p-3" style={{ background: `linear-gradient(110deg, ${accent}18, transparent 75%)` }}>
                       <div className="flex min-w-0 items-center gap-2"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-black" style={{ backgroundColor: `${accent}25`, color: accent, border: `1px solid ${accent}66` }}>{member.teamName.slice(0,1).toUpperCase()}</span><div className="min-w-0"><p className="truncate text-sm font-black">{member.teamName}{isMine && <span className="ml-2 text-[9px] text-lavender">YOU</span>}</p><p className="truncate text-[10px] text-muted">{member.displayName}</p></div></div><div className="text-right"><p className="text-sm font-black tabular-nums" style={{ color: accent }}>{money(member.budgetRemaining, data.settings.budget)}</p><p className="text-[9px] uppercase tracking-wider text-muted">remaining</p></div>
                     </div>
