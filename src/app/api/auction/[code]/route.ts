@@ -1,5 +1,5 @@
 import { readBody, str, withUser } from "@/lib/server/http";
-import { advanceAuction, getAuctionRoom, joinAuctionRoom, placeAuctionBid, startAuction } from "@/lib/server/auction";
+import { advanceAuction, getAuctionRoom, joinAuctionRoom, placeAuctionBid, setAuctionTeamColor, startAuction } from "@/lib/server/auction";
 import { createSquadCricketMatch } from "@/lib/server/squad-cricket";
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ code: string }> };
@@ -13,6 +13,7 @@ export async function POST(req: Request, ctx: Context) {
     const body = await readBody(req);
     const action = str(body.action, 20);
     if (action === "join") return Response.json(await joinAuctionRoom(user, code, str(body.teamName, 24)));
+    if (action === "team-color") return Response.json(await setAuctionTeamColor(user.id, code, str(body.color, 16)));
     if (action === "start") return Response.json(await startAuction(user.id, code));
     if (action === "bid") return Response.json(await placeAuctionBid(user.id, code, Number(body.increment) || 1));
     if (action === "advance") return Response.json(await advanceAuction(user.id, code));
