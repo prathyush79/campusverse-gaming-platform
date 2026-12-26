@@ -47,7 +47,6 @@ export function AuctionRoom({ code }: { code: string }) {
   const [soundOn, setSoundOn] = useState(false);
   const [lotTab, setLotTab] = useState<"upcoming" | "sold" | "unsold">("upcoming");
   const [lotSearch, setLotSearch] = useState("");
-  const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
   const [colorBusy, setColorBusy] = useState(false);
   const audioRef = useRef<AudioContext | null>(null);
   const refreshInFlightRef = useRef(false);
@@ -272,13 +271,13 @@ export function AuctionRoom({ code }: { code: string }) {
               <div className="flex items-center justify-between"><div><p className="eyebrow">THE FRANCHISES</p><h3 className="h-display mt-1 text-xl">Manager leaderboard</h3></div><Medal className="h-5 w-5 text-lavender" /></div>
               <div className="mt-4 space-y-2">{sortedMembers.map((member, index) => {
                 const spent = member.squad.reduce((sum, pick) => sum + pick.price, 0);
-                const expanded = expandedTeamId === member.id || expandedTeamId === null;
+                const expanded = true;
                 const accent = member.teamColor || teamColor(member.teamName);
                 return <article key={member.id} className={"rounded-xl border p-3 " + (member.id === data.myMemberId ? "border-violet/40 bg-violet/10" : "border-white/[.06] bg-white/[.025]")}>
                   <div className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-black text-white" style={{ backgroundColor: `${member.teamColor || teamColor(member.teamName)}25`, color: member.teamColor || teamColor(member.teamName), border: `1px solid ${(member.teamColor || teamColor(member.teamName))}66` }}>{member.teamName.slice(0, 1).toUpperCase()}</span><div className="min-w-0"><p className="truncate text-sm font-black">{member.teamName}</p><p className="text-[10px] text-muted">{member.id === data.myMemberId ? "YOUR TEAM" : member.displayName}</p></div></div><b className="shrink-0 text-sm text-lavender">{money(member.budgetRemaining, data.settings.budget)}</b></div>
                   <div className="mt-3 flex items-center justify-between text-[10px] text-muted"><span>{member.squad.length}/{data.settings.squadSize} players</span><span>Spent {money(spent, data.settings.budget)}</span></div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/30"><div className="h-full rounded-full transition-all" style={{ width: Math.max(0, Math.min(100, member.budgetRemaining / data.settings.budget * 100)) + "%", backgroundColor: accent }} /></div>
-                  <button type="button" className="mt-2 w-full text-left text-[10px] font-black uppercase tracking-wider text-lavender" aria-expanded={expanded} onClick={() => setExpandedTeamId(expanded ? "__collapsed__" : member.id)}>{expanded ? "Hide squad" : "View squad"} · {member.squad.length}</button>
+
                   {member.id === data.myMemberId && <div className="mt-3 border-t border-white/10 pt-3">
                     <div className="mb-2 flex items-center justify-between"><span className="text-[9px] font-black uppercase tracking-[.16em] text-muted">Your team identity</span><span className="text-[9px] font-bold" style={{ color: accent }}>CUSTOM COLOUR</span></div>
                     <div className="flex flex-wrap gap-2">{TEAM_COLORS.map((color) => <button key={color} type="button" aria-label={`Choose team colour ${color}`} aria-pressed={accent.toLowerCase() === color} disabled={colorBusy} onClick={async () => { setColorBusy(true); try { await call("/api/auction/" + code, { method: "POST", body: JSON.stringify({ action: "team-color", color }) }); await refresh(); } catch (e) { setError(e instanceof Error ? e.message : "Could not update team colour."); } finally { setColorBusy(false); } }} className="grid h-7 w-7 place-items-center rounded-full border-2 transition-transform hover:scale-110 disabled:opacity-50" style={{ backgroundColor: color, borderColor: accent.toLowerCase() === color ? "#fff" : color, boxShadow: accent.toLowerCase() === color ? "0 0 0 2px #ffffff40" : "none" }}>{accent.toLowerCase() === color && <span className="text-[11px] font-black text-[#10131b]">✓</span>}</button>)}</div>
