@@ -36,11 +36,12 @@ export function AuctionRoom({ code }: { code: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
-  const [bidIncrement, setBidIncrement] = useState(2);
+  const [bidIncrement, setBidIncrement] = useState(1);
   const [soundOn, setSoundOn] = useState(false);
   const audioRef = useRef<AudioContext | null>(null);
   const lastBidRef = useRef<number | null>(null);
   const lastSoldRef = useRef<number | null>(null);
+  const lastUnsoldRef = useRef<number | null>(null);
   const lastSecondRef = useRef<number | null>(null);
   function playSound(kind: "bid" | "tick" | "sold" | "unsold") {
     if (!soundOn || typeof window === "undefined") return;
@@ -69,12 +70,13 @@ export function AuctionRoom({ code }: { code: string }) {
   const sortedMembers = useMemo(() => [...(data?.members ?? [])].sort((a, b) => b.squad.length - a.squad.length || b.budgetRemaining - a.budgetRemaining), [data?.members]);
   const liveRemaining = data?.state?.endsAt ? Math.max(0, Math.ceil((data.state.endsAt - now) / 1000)) : 0;
   useEffect(() => {
-    const bid = data?.state?.currentBid ?? 0; const sold = data?.state?.soldPlayerIds?.length ?? 0;
+    const bid = data?.state?.currentBid ?? 0; const sold = data?.state?.soldPlayerIds?.length ?? 0; const unsold = data?.state?.unsoldPlayerIds?.length ?? 0;
     if (lastBidRef.current !== null && bid !== lastBidRef.current && bid > 0) playSound("bid");
     if (lastSoldRef.current !== null && sold !== lastSoldRef.current) playSound("sold");
+    if (lastUnsoldRef.current !== null && unsold !== lastUnsoldRef.current) playSound("unsold");
     if (lastSecondRef.current !== null && liveRemaining !== lastSecondRef.current && liveRemaining > 0 && liveRemaining <= 5) playSound("tick");
-    lastBidRef.current = bid; lastSoldRef.current = sold; lastSecondRef.current = liveRemaining;
-  }, [data?.state?.currentBid, data?.state?.soldPlayerIds?.length, liveRemaining, soundOn]);
+    lastBidRef.current = bid; lastSoldRef.current = sold; lastUnsoldRef.current = unsold; lastSecondRef.current = liveRemaining;
+  }, [data?.state?.currentBid, data?.state?.soldPlayerIds?.length, data?.state?.unsoldPlayerIds?.length, liveRemaining, soundOn]);
 
   useEffect(() => {
     refresh();
