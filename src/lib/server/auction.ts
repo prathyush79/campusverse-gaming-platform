@@ -8,7 +8,7 @@ import { HttpError } from "@/lib/server/http";
 const SETTINGS = { teamLimit: 8, minTeams: 2, budget: 120, squadSize: 11, increment: 1, timerSeconds: 10 };
 const TEAM_COLORS = ["#ff7968", "#55c7a5", "#78a9ff", "#d6a6ff", "#f0bd62", "#68d4df", "#f18ab3", "#b4d77a"] as const;
 type SquadPick = { playerId: string; price: number };
-type AuctionState = { playerIds: string[]; lotIndex: number; currentBid: number; currentBidderMemberId: string | null; endsAt: number | null; soldPlayerIds: string[]; unsoldPlayerIds: string[] };
+type AuctionState = { playerIds: string[]; lotIndex: number; currentBid: number; currentBidderMemberId: string | null; endsAt: number | null; pausedAt?: number | null; pausedRemainingMs?: number | null; soldPlayerIds: string[]; unsoldPlayerIds: string[] };
 const roomCode = () => crypto.randomBytes(4).toString("hex").toUpperCase();
 
 export async function createAuctionRoom(user: User, nameRaw: string) {
@@ -92,7 +92,7 @@ export async function getAuctionRoom(userId: string, codeRaw: string) {
   let [room] = await db.select().from(auctionRooms).where(eq(auctionRooms.code, code));
   if (!room) throw new HttpError("Auction room not found.", 404);
   const initialState = room.state as AuctionState;
-  if (room.status === "live" && initialState.endsAt && Date.now() >= initialState.endsAt) {
+  if (room.status === "live" && !initialState.pausedAt && initialState.endsAt && Date.now() >= initialState.endsAt) {
     // Only contend for the room lock when the current lot has actually expired.
     // Other managers' 1-second refreshes should remain read-only.
     await settleExpiredAuctionLot(code);
@@ -145,11 +145,44 @@ export async function startAuction(userId: string, codeRaw: string) {
   });
 }
 
+export async function pauseAuction(userId: string, codeRaw: string) {
+  return db.transaction(async (tx) => {
+    const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, codeRaw.toUpperCase())).for("update");
+    if (!room || room.status !== "live") throw new HttpError("Auction is not live.");
+    if (room.hostId !== userId) throw new HttpError("Only the room host can pause the auction.", 403);
+    const state = room.state as AuctionState;
+    if (state.pausedAt) return { ok: true, paused: true };
+    const remaining = state.endsAt ? Math.max(0, state.endsAt - Date.now()) : 0;
+    state.pausedAt = Date.now();
+    state.pausedRemainingMs = remaining;
+    state.endsAt = null;
+    await tx.update(auctionRooms).set({ state, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
+    return { ok: true, paused: true, remainingMs: remaining };
+  });
+}
+
+export async function resumeAuction(userId: string, codeRaw: string) {
+  return db.transaction(async (tx) => {
+    const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, codeRaw.toUpperCase())).for("update");
+    if (!room || room.status !== "live") throw new HttpError("Auction is not live.");
+    if (room.hostId !== userId) throw new HttpError("Only the room host can resume the auction.", 403);
+    const state = room.state as AuctionState;
+    if (!state.pausedAt) return { ok: true, paused: false };
+    const remaining = Math.max(0, state.pausedRemainingMs ?? 0);
+    state.endsAt = Date.now() + remaining;
+    state.pausedAt = null;
+    state.pausedRemainingMs = null;
+    await tx.update(auctionRooms).set({ state, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
+    return { ok: true, paused: false, endsAt: state.endsAt };
+  });
+}
+
 export async function placeAuctionBid(userId: string, codeRaw: string, incrementRaw = 1) {
   return db.transaction(async (tx) => {
     const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, codeRaw.toUpperCase())).for("update");
     if (!room || room.status !== "live") throw new HttpError("Auction is not live.");
     const state = room.state as AuctionState;
+    if (state.pausedAt) throw new HttpError("The host has paused this auction.");
     if (!state.endsAt || Date.now() >= state.endsAt) throw new HttpError("Bidding has closed for this player.");
     const playerId = state.playerIds[state.lotIndex];
     const player = AUCTION_PLAYERS.find((p) => p.id === playerId);
