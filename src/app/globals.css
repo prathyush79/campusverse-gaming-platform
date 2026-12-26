@@ -286,3 +286,118 @@ body { background: radial-gradient(circle at 12% 0%, rgba(91,56,170,.26), transp
   .auction-theme .card-spotlight:has(.pulse-dot)::before,
   .auction-theme .card-spotlight:has(.pulse-dot)::after { animation:none; }
 }
+
+
+/* Auction supporting screens — carry the Neon Duel identity beyond the live lot */
+.auction-theme .card:has(input[aria-label="Search auction players"]) {
+  color:#21172d;
+  background:linear-gradient(145deg,#fff9ef 0%,#f8eaf0 100%);
+  border:1px solid rgba(255,154,82,.5);
+  box-shadow:0 18px 50px rgba(8,3,23,.28),inset 0 1px #fff;
+}
+.auction-theme .card:has(input[aria-label="Search auction players"]) .eyebrow {
+  color:#e45b70!important;
+}
+.auction-theme .card:has(input[aria-label="Search auction players"]) .text-muted {
+  color:#766b7b!important;
+}
+.auction-theme .card:has(input[aria-label="Search auction players"]) .chip {
+  color:#4b354d;
+  background:#f5e2e9;
+  border-color:#e8c9d5;
+}
+.auction-theme .card:has(input[aria-label="Search auction players"]) input {
+  color:#24192f;
+  background:#fff;
+  border-color:#e7d5df;
+}
+.auction-theme .card:has(input[aria-label="Search auction players"]) input::placeholder {
+  color:#9b8c9a;
+}
+.auction-theme .card:has(input[aria-label="Search auction players"]) button[aria-pressed="true"] {
+  color:#fff!important;
+  background:linear-gradient(110deg,#ff5b75,#e83d9b)!important;
+  border-color:#f35c89!important;
+  box-shadow:0 5px 18px rgba(232,61,155,.2);
+}
+.auction-theme .card:has(input[aria-label="Search auction players"]) button[aria-pressed="false"] {
+  color:#67556b!important;
+  background:#f5eaf0!important;
+  border-color:#ead8e2!important;
+}
+.auction-theme .card:has(input[aria-label="Search auction players"]) .group {
+  color:#24192f;
+  background:linear-gradient(115deg,#fff 0%,#fff5ed 100%);
+  border-color:#ecdce1;
+  box-shadow:0 4px 12px rgba(48,25,53,.045);
+}
+.auction-theme .card:has(input[aria-label="Search auction players"]) .group:hover {
+  border-color:#ff8b79;
+  background:#fff;
+  box-shadow:0 8px 20px rgba(255,91,117,.12);
+}
+.auction-theme .card:has(input[aria-label="Search auction players"]) .group .text-muted {
+  color:#827584!important;
+}
+.auction-theme .card:has(input[aria-label="Search auction players"]) .group .text-lavender {
+  color:#d94d78!important;
+}
+.auction-theme section.card:has(.eyebrow):not(:has(input[aria-label="Search auction players"])) {
+  background:linear-gradient(145deg,rgba(34,20,57,.98),rgba(24,14,43,.98));
+  border-color:rgba(255,91,117,.3);
+}
+.auction-theme section.card:has(.eyebrow) > div:first-child {
+  background:linear-gradient(100deg,rgba(255,91,117,.09),rgba(255,154,82,.045),transparent);
+}
+.auction-theme section.card .seg button[data-on="true"] {
+  background:linear-gradient(110deg,#ff5b75,#e83d9b);
+  color:#fff;
+}
+.auction-theme section.card article {
+  border-color:rgba(255,255,255,.13);
+  background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));
+  box-shadow:inset 0 1px rgba(255,255,255,.07),0 10px 28px rgba(7,2,20,.15);
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.auction-theme section.card article:hover {
+  transform:translateY(-2px);
+  border-color:rgba(255,154,82,.48);
+  box-shadow:0 14px 34px rgba(7,2,20,.25),0 0 20px rgba(255,91,117,.08);
+}
+.auction-theme section.card article > div:first-child {
+  border-bottom-color:rgba(255,255,255,.1);
+}
+.auction-theme section.card article .rounded-lg,
+.auction-theme section.card article .rounded-xl {
+  border-color:rgba(255,255,255,.08);
+}
+.auction-theme section.card article .text-lavender {
+  color:#ffe34d!important;
+}
+.auction-theme section.card article .chip {
+  background:rgba(255,227,77,.1);
+  border-color:rgba(255,227,77,.25);
+  color:#ffe99a;
+}
+.auction-theme section.card article .btn-primary {
+  background:linear-gradient(110deg,#ffe34d,#ff9a52);
+  color:#24152f;
+}
+.auction-theme section.card article .btn-primary:hover:not(:disabled) {
+  background:linear-gradient(110deg,#fff17a,#ffb76d);
+}
+.auction-theme .auction-player-tile {
+  background:linear-gradient(135deg,#fff9ef,#f9e9ee);
+  color:#24192f;
+  border:1px solid #ecd6df;
+  box-shadow:0 5px 16px rgba(14,4,28,.08);
+}
+.auction-theme .auction-player-tile .text-muted { color:#837487!important; }
+.auction-theme .auction-player-tile .text-lavender { color:#d94d78!important; }
+@media (max-width:640px) {
+  .auction-theme .card:has(input[aria-label="Search auction players"]) {
+    padding:1rem!important;
+    border-radius:1.35rem;
+  }
+  .auction-theme section.card article:hover { transform:none; }
+}
