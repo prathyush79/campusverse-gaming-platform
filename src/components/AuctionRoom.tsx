@@ -49,6 +49,7 @@ export function AuctionRoom({ code }: { code: string }) {
   const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
   const [colorBusy, setColorBusy] = useState(false);
   const audioRef = useRef<AudioContext | null>(null);
+  const refreshInFlightRef = useRef(false);
   const lastBidRef = useRef<number | null>(null);
   const lastSoldRef = useRef<number | null>(null);
   const lastUnsoldRef = useRef<number | null>(null);
@@ -73,8 +74,12 @@ export function AuctionRoom({ code }: { code: string }) {
     setSoundOn((value) => !value);
   }
   const refresh = useCallback(async () => {
+    // A slow response must not overlap with the next polling tick.
+    if (refreshInFlightRef.current) return;
+    refreshInFlightRef.current = true;
     try { setData(await call("/api/auction/" + code)); setError(""); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not load auction."); }
+    finally { refreshInFlightRef.current = false; }
   }, [code]);
 
   const sortedMembers = useMemo(() => [...(data?.members ?? [])].sort((a, b) => b.squad.length - a.squad.length || b.budgetRemaining - a.budgetRemaining), [data?.members]);
@@ -96,7 +101,7 @@ export function AuctionRoom({ code }: { code: string }) {
 
   useEffect(() => {
     refresh();
-    const poll = setInterval(refresh, 1000);
+    const poll = setInterval(refresh, 1500);
     const clock = setInterval(() => setNow(Date.now()), 250);
     return () => { clearInterval(poll); clearInterval(clock); };
   }, [refresh]);
