@@ -5,7 +5,7 @@ import { auctionBids, auctionMembers, auctionRooms, users, type User } from "@/d
 import { AUCTION_PLAYERS } from "@/lib/auction/players";
 import { HttpError } from "@/lib/server/http";
 
-const SETTINGS = { teamLimit: 8, minTeams: 2, budget: 1000, squadSize: 11, increment: 5, timerSeconds: 15 };
+const SETTINGS = { teamLimit: 8, minTeams: 2, budget: 120, squadSize: 11, increment: 1, timerSeconds: 18 };
 type SquadPick = { playerId: string; price: number };
 type AuctionState = { playerIds: string[]; lotIndex: number; currentBid: number; currentBidderMemberId: string | null; endsAt: number | null; soldPlayerIds: string[]; unsoldPlayerIds: string[] };
 const roomCode = () => crypto.randomBytes(4).toString("hex").toUpperCase();
@@ -17,7 +17,7 @@ export async function createAuctionRoom(user: User, nameRaw: string) {
     try {
       return await db.transaction(async (tx) => {
         const [room] = await tx.insert(auctionRooms).values({ code, name, hostId: user.id, settings: SETTINGS, state: {} }).returning();
-        await tx.insert(auctionMembers).values({ roomId: room.id, userId: user.id, teamName: `${user.displayName.slice(0, 20)} XI`, budgetRemaining: SETTINGS.budget, squad: [] });
+        await tx.insert(auctionMembers).values({ roomId: room.id, userId: user.id, teamName: `${user.displayName.slice(0, 20)} XI`, budgetRemaining: (room.settings as typeof SETTINGS).budget ?? SETTINGS.budget, squad: [] });
         return { code: room.code, name: room.name, status: room.status };
       });
     } catch (error) {
@@ -83,7 +83,7 @@ export async function startAuction(userId: string, codeRaw: string) {
   });
 }
 
-export async function placeAuctionBid(userId: string, codeRaw: string) {
+export async function placeAuctionBid(userId: string, codeRaw: string, incrementRaw = 1) {
   return db.transaction(async (tx) => {
     const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, codeRaw.toUpperCase())).for("update");
     if (!room || room.status !== "live") throw new HttpError("Auction is not live.");
@@ -97,8 +97,11 @@ export async function placeAuctionBid(userId: string, codeRaw: string) {
     const squad = member.squad as SquadPick[];
     if (squad.length >= SETTINGS.squadSize) throw new HttpError("Your squad is full.");
     if (squad.some((p) => p.playerId === player.id)) throw new HttpError("Your team already owns this player.");
-    const nextBid = state.currentBid === 0 ? player.basePrice : state.currentBid + SETTINGS.increment;
-    const remainingSlots = SETTINGS.squadSize - squad.length - 1;
+    const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>) };
+    const allowedIncrements = [1, 2, 5, 10, 20, 25];
+    const increment = allowedIncrements.includes(incrementRaw) ? incrementRaw : 1;
+    const nextBid = state.currentBid === 0 ? player.basePrice : state.currentBid + increment;
+    const remainingSlots = settings.squadSize - squad.length - 1;
     if (member.budgetRemaining - nextBid < remainingSlots * player.basePrice) throw new HttpError("Keep enough budget for the rest of your squad.");
     if (state.currentBidderMemberId === member.id) throw new HttpError("Your team already holds the highest bid.");
     await tx.insert(auctionBids).values({ roomId: room.id, memberId: member.id, playerId: player.id, amount: nextBid });
@@ -133,7 +136,8 @@ export async function advanceAuction(userId: string, codeRaw: string) {
     state.currentBid = 0;
     state.currentBidderMemberId = null;
     const updatedMembers = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id));
-    const everySquadFull = updatedMembers.length > 0 && updatedMembers.every((m) => (m.squad as SquadPick[]).length >= SETTINGS.squadSize);
+    const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>) };
+    const everySquadFull = updatedMembers.length > 0 && updatedMembers.every((m) => (m.squad as SquadPick[]).length >= settings.squadSize);
     const completed = everySquadFull || state.lotIndex >= state.playerIds.length;
     if (completed) {
       await tx.update(auctionRooms).set({ status: "completed", state: { ...state, endsAt: null }, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
