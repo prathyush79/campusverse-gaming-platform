@@ -50,7 +50,7 @@ export async function joinAuctionRoom(user: User, codeRaw: string, teamNameRaw?:
 
 async function settleExpiredAuctionLot(codeRaw: string) {
   await db.transaction(async (tx) => {
-    const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, codeRaw.toUpperCase())).for("update");
+    const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, codeRaw.toUpperCase())).for("update", { skipLocked: true });
     if (!room || room.status !== "live") return;
     const state = room.state as AuctionState;
     if (!state.endsAt || Date.now() < state.endsAt) return;
@@ -91,7 +91,10 @@ export async function getAuctionRoom(userId: string, codeRaw: string) {
   const code = codeRaw.trim().toUpperCase();
   let [room] = await db.select().from(auctionRooms).where(eq(auctionRooms.code, code));
   if (!room) throw new HttpError("Auction room not found.", 404);
-  if (room.status === "live") {
+  const initialState = room.state as AuctionState;
+  if (room.status === "live" && initialState.endsAt && Date.now() >= initialState.endsAt) {
+    // Only contend for the room lock when the current lot has actually expired.
+    // Other managers' 1-second refreshes should remain read-only.
     await settleExpiredAuctionLot(code);
     [room] = await db.select().from(auctionRooms).where(eq(auctionRooms.code, code));
     if (!room) throw new HttpError("Auction room not found.", 404);
