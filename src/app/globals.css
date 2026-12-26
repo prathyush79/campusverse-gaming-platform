@@ -118,3 +118,171 @@ body { background: radial-gradient(circle at 12% 0%, rgba(91,56,170,.26), transp
   .auction-theme .card-spotlight { animation:auction-arrive .45s ease both; }
   @keyframes auction-arrive { from { opacity:0; transform:translateY(12px) scale(.99); } to { opacity:1; transform:none; } }
 }
+
+
+/* FIASCO Auction Neon Duel refresh */
+.auction-theme {
+  --color-violet:#c026ff;
+  --color-lime:#ffe34d;
+  --color-lime-dim:#f4c943;
+  --color-forest:#30205f;
+  --color-forest-2:#493078;
+  --color-muted:#c2b6dc;
+  --auction-ink:#160d2c;
+  --auction-panel:#21153f;
+  --auction-panel-2:#2c1d50;
+  --auction-line:rgba(255,255,255,.15);
+  --auction-paper:#fff9ee;
+  --auction-muted:#c2b6dc;
+  --auction-coral:#ff5b75;
+  --auction-gold:#ffe34d;
+  color:var(--auction-paper);
+}
+.auction-theme .glass-hero {
+  background:linear-gradient(118deg,#251443 0%,#382066 52%,#1b1238 100%);
+  border:1px solid rgba(255,91,117,.55);
+  box-shadow:0 24px 80px rgba(11,4,28,.48),inset 0 1px rgba(255,255,255,.12),0 0 34px rgba(192,38,255,.12);
+}
+.auction-theme .hero-orb-one { background:#ff5b75; opacity:.34; }
+.auction-theme .hero-orb-two { background:#ff9a52; opacity:.28; }
+.auction-theme .hero-grid { opacity:.17; }
+.auction-theme .card,
+.auction-theme .card-spotlight {
+  background:linear-gradient(145deg,rgba(43,27,78,.97),rgba(25,15,49,.97));
+  border-color:rgba(218,163,255,.2);
+  box-shadow:0 18px 55px rgba(9,3,24,.32),inset 0 1px rgba(255,255,255,.07);
+}
+.auction-theme .card-spotlight { position:relative; }
+.auction-theme .chip {
+  background:rgba(255,255,255,.075);
+  border-color:rgba(255,255,255,.17);
+  color:#e8ddff;
+}
+.auction-theme .eyebrow,
+.auction-theme .text-lavender { color:#ffe34d!important; }
+.auction-theme .text-muted { color:#c2b6dc!important; }
+.auction-theme .btn-primary {
+  color:#26153e;
+  background:linear-gradient(110deg,#ffe34d 0%,#ffb52f 100%);
+  border:1px solid rgba(255,255,255,.45);
+  box-shadow:0 10px 30px rgba(255,190,45,.25),inset 0 1px rgba(255,255,255,.55);
+}
+.auction-theme .btn-primary:hover:not(:disabled) { background:linear-gradient(110deg,#fff17a,#ffc04c); }
+.auction-theme .progress-violet { background:linear-gradient(90deg,#ff5b75,#ff9a52,#ffe34d); }
+.auction-theme .seg > button[data-on="true"] { background:#ff5b75;color:#fff; }
+.auction-theme .btn-ghost:hover:not(:disabled) { border-color:rgba(255,227,77,.65); }
+.auction-theme input:focus { border-color:#ff5b75; }
+.auction-theme .card-spotlight:has(.pulse-dot) {
+  border:1px solid rgba(210,111,255,.38);
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(192,38,255,.2),transparent 46%),
+    linear-gradient(145deg,rgba(42,25,79,.98),rgba(22,13,45,.98));
+  box-shadow:0 24px 75px rgba(7,2,24,.42),0 0 38px rgba(192,38,255,.12),inset 0 1px rgba(255,255,255,.09);
+}
+.auction-theme .card-spotlight:has(.pulse-dot)::before {
+  content:"";
+  position:absolute;
+  z-index:0;
+  width:clamp(5.5rem,15vw,9rem);
+  aspect-ratio:1;
+  right:clamp(1rem,7vw,5rem);
+  top:3.8rem;
+  border-radius:50%;
+  background:
+    radial-gradient(ellipse at 32% 25%,rgba(255,255,255,.9) 0 2%,transparent 16%),
+    radial-gradient(circle at 35% 30%,#ff9a8e 0%,#ff4e68 38%,#b71956 72%,#53104f 100%);
+  border:3px solid rgba(255,207,220,.8);
+  box-shadow:0 0 18px rgba(255,91,117,.8),0 0 48px rgba(192,38,255,.42),inset -10px -12px 20px rgba(26,4,39,.55),inset 5px 5px 12px rgba(255,255,255,.3);
+  animation:fi-ball-spin 5.5s linear infinite;
+  pointer-events:none;
+}
+.auction-theme .card-spotlight:has(.pulse-dot)::after {
+  content:"";
+  position:absolute;
+  z-index:0;
+  width:clamp(7.3rem,19vw,11.2rem);
+  aspect-ratio:1;
+  right:clamp(.25rem,5vw,3.9rem);
+  top:3.25rem;
+  border:2px solid rgba(255,227,77,.55);
+  border-left-color:rgba(255,91,117,.85);
+  border-bottom-color:rgba(192,38,255,.85);
+  border-radius:50%;
+  transform:rotate(-28deg) scaleY(.38);
+  filter:drop-shadow(0 0 8px rgba(255,91,117,.7));
+  animation:fi-ball-orbit 8s linear infinite;
+  pointer-events:none;
+}
+.auction-theme .card-spotlight:has(.pulse-dot) > * { position:relative; z-index:1; }
+.auction-theme .card-spotlight:has(.pulse-dot) .relative.mt-5.grid {
+  padding-right:clamp(0rem,12vw,7rem);
+}
+.auction-theme .card-spotlight:has(.pulse-dot) .relative.mt-6.rounded-2xl {
+  background:linear-gradient(110deg,rgba(192,38,255,.16),rgba(255,91,117,.1),rgba(255,154,82,.1));
+  border:1px solid rgba(255,91,117,.38);
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 0 28px rgba(192,38,255,.1);
+}
+.auction-theme .card-spotlight:has(.pulse-dot) .relative.mt-6.rounded-2xl .h-display {
+  text-shadow:0 0 22px rgba(255,227,77,.22);
+}
+.auction-theme .card-spotlight:has(.pulse-dot) .relative.mt-6.rounded-2xl > .mt-3.h-1\.5 {
+  height:.55rem;
+  background:rgba(255,255,255,.12);
+}
+.auction-theme .card-spotlight:has(.pulse-dot) .relative.mt-6.rounded-2xl > .mt-3.h-1\.5 > div {
+  background:linear-gradient(90deg,#ff5b75,#ff9a52,#ffe34d);
+  box-shadow:0 0 14px rgba(255,91,117,.55);
+}
+.auction-theme .card-spotlight:has(.pulse-dot) .mt-4.rounded-xl.border {
+  border-color:rgba(218,163,255,.2);
+  background:rgba(13,7,31,.42);
+}
+.auction-theme .card-spotlight:has(.pulse-dot) .mt-4.rounded-xl.border button[data-on="true"] {
+  color:#fff;
+  border-color:#ff5b75;
+  background:rgba(255,91,117,.22);
+  box-shadow:0 0 16px rgba(255,91,117,.16);
+}
+.auction-theme .card-spotlight:has(.pulse-dot) .mt-3.w-full.btn-primary {
+  min-height:4.2rem;
+  border-radius:1.15rem;
+  font-size:1.15rem;
+  letter-spacing:.015em;
+  box-shadow:0 12px 34px rgba(255,181,47,.25),0 0 22px rgba(255,91,117,.12);
+}
+.auction-theme section > .card:has(.eyebrow) {
+  border-color:rgba(218,163,255,.18);
+}
+.auction-theme .card-spotlight:not(:has(.pulse-dot)) {
+  background:linear-gradient(125deg,rgba(255,91,117,.17),rgba(192,38,255,.13),rgba(255,154,82,.1)),linear-gradient(145deg,#302052,#1d1437);
+}
+.auction-theme .progress-violet,
+.auction-theme .auction-neon-line { box-shadow:0 0 16px rgba(255,91,117,.35); }
+@keyframes fi-ball-spin {
+  0% { transform:rotate(0deg); }
+  100% { transform:rotate(360deg); }
+}
+@keyframes fi-ball-orbit {
+  0% { transform:rotate(-28deg) scaleY(.38); }
+  100% { transform:rotate(332deg) scaleY(.38); }
+}
+@media (max-width:640px) {
+  .auction-theme .card-spotlight:has(.pulse-dot)::before {
+    width:5.25rem;
+    right:1.25rem;
+    top:4.2rem;
+    opacity:.9;
+  }
+  .auction-theme .card-spotlight:has(.pulse-dot)::after {
+    width:6.8rem;
+    right:.45rem;
+    top:3.8rem;
+  }
+  .auction-theme .card-spotlight:has(.pulse-dot) .relative.mt-5.grid {
+    padding-right:0;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .auction-theme .card-spotlight:has(.pulse-dot)::before,
+  .auction-theme .card-spotlight:has(.pulse-dot)::after { animation:none; }
+}
