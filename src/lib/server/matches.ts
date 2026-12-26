@@ -8,6 +8,7 @@ import { computerPick, initCricket, other, resolveIfReady, validPick, type Crick
 import { HttpError } from "@/lib/server/http";
 import { isVerified } from "@/lib/server/auth";
 import { settleMatch, type Result, type Tx } from "@/lib/server/settle";
+import { resolveSquadBall, type SquadCricketState } from "@/lib/cricket/squad-engine";
 
 const START_FEN = new Chess().fen();
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -285,8 +286,13 @@ export async function getView(userId: string, id: string) {
   const [p1, p2] = await Promise.all([playerInfo(m.player1Id, m.game), playerInfo(m.player2Id, m.game)]);
   let state: unknown = m.state;
   if (m.game === "cricket") {
-    const s = m.state as CricketState;
-    state = { ...s, picks: { p1: s.picks?.p1 !== undefined, p2: s.picks?.p2 !== undefined }, myPick: s.picks?.[seat] ?? null };
+    if ((m.config as Record<string, unknown>)?.format === "squad") {
+      const s = m.state as SquadCricketState;
+      state = { ...s, picks: { p1: s.picks?.p1 !== undefined, p2: s.picks?.p2 !== undefined }, myPick: s.picks?.[seat] ?? null };
+    } else {
+      const s = m.state as CricketState;
+      state = { ...s, picks: { p1: s.picks?.p1 !== undefined, p2: s.picks?.p2 !== undefined }, myPick: s.picks?.[seat] ?? null };
+    }
   }
   let rematch: { status: string; matchId: string | null; fromMe: boolean } | null = null;
   if (m.status === "finished") {
@@ -416,6 +422,22 @@ async function chessAction(tx: Tx, m: Match, userId: string, seat: Slot, a: Reco
 
 /* ------------------------------- cricket ------------------------------ */
 
+async function squadCricketAction(tx: Tx, m: Match, seat: Slot, a: Record<string, unknown>) {
+  const st = m.state as SquadCricketState;
+  if (a.type === "resign") {
+    await settleMatch(tx, m, other(seat), "forfeit");
+    return;
+  }
+  if (a.type !== "pick") throw new HttpError("Unknown action.");
+  const n = a.n;
+  if (!validPick(n)) throw new HttpError("Pick a number from 1 to 6.");
+  if (st.picks[seat] !== undefined) throw new HttpError("You already locked in this ball.", 409);
+  const working: SquadCricketState = { ...st, picks: { ...st.picks, [seat]: n } };
+  const res = resolveSquadBall(working);
+  if (res.result) await settleMatch(tx, m, res.result, res.result === "draw" ? "tie" : "innings complete", res.state);
+  else await tx.update(matches).set({ state: res.state, version: m.version + 1 }).where(eq(matches.id, m.id));
+}
+
 async function cricketAction(tx: Tx, m: Match, seat: Slot, a: Record<string, unknown>) {
   const st = m.state as CricketState;
   const type = String(a.type);
@@ -451,6 +473,7 @@ export async function act(userId: string, id: string, action: Record<string, unk
     }
     if (m.status !== "active") throw new HttpError("This match is not in progress.", 409);
     if (m.game === "chess") await chessAction(tx, m, userId, seat, action);
+    else if ((m.config as Record<string, unknown>)?.format === "squad") await squadCricketAction(tx, m, seat, action);
     else await cricketAction(tx, m, seat, action);
   });
   return { ok: true };
@@ -459,6 +482,7 @@ export async function act(userId: string, id: string, action: Record<string, unk
 async function rematch(userId: string, id: string) {
   const [m] = await db.select().from(matches).where(eq(matches.id, id));
   if (!m || m.status !== "finished") throw new HttpError("Match is not finished.", 409);
+  if ((m.config as Record<string, unknown>)?.format === "squad") throw new HttpError("Start a new full-squad match from your completed auction room.");
   const seat = seatOf(m, userId);
   if (!seat) throw new HttpError("You are not a player in this match.", 403);
   if (m.game === "chess" && m.mode === "computer") throw new HttpError("Start a new game from the lobby.");

@@ -1,0 +1,165 @@
+import crypto from "node:crypto";
+import { and, desc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { auctionBids, auctionMembers, auctionRooms, users, type User } from "@/db/schema";
+import { AUCTION_PLAYERS } from "@/lib/auction/players";
+import { HttpError } from "@/lib/server/http";
+
+const SETTINGS = { teamLimit: 8, minTeams: 2, budget: 120, squadSize: 11, increment: 1, timerSeconds: 18 };
+const TEAM_COLORS = ["#ff7968", "#55c7a5", "#78a9ff", "#d6a6ff", "#f0bd62", "#68d4df", "#f18ab3", "#b4d77a"] as const;
+type SquadPick = { playerId: string; price: number };
+type AuctionState = { playerIds: string[]; lotIndex: number; currentBid: number; currentBidderMemberId: string | null; endsAt: number | null; soldPlayerIds: string[]; unsoldPlayerIds: string[] };
+const roomCode = () => crypto.randomBytes(4).toString("hex").toUpperCase();
+
+export async function createAuctionRoom(user: User, nameRaw: string) {
+  const name = nameRaw.trim().slice(0, 40) || "Friends Auction";
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = roomCode();
+    try {
+      return await db.transaction(async (tx) => {
+        const [room] = await tx.insert(auctionRooms).values({ code, name, hostId: user.id, settings: SETTINGS, state: {} }).returning();
+        await tx.insert(auctionMembers).values({ roomId: room.id, userId: user.id, teamName: `${user.displayName.slice(0, 20)} XI`, budgetRemaining: (room.settings as typeof SETTINGS).budget ?? SETTINGS.budget, squad: [] });
+        return { code: room.code, name: room.name, status: room.status };
+      });
+    } catch (error) {
+      if (attempt === 4) throw error;
+    }
+  }
+  throw new HttpError("Could not create the auction room. Try again.", 500);
+}
+
+export async function listAuctionRooms(userId: string) {
+  const memberships = await db.select({ room: auctionRooms }).from(auctionMembers).innerJoin(auctionRooms, eq(auctionRooms.id, auctionMembers.roomId)).where(eq(auctionMembers.userId, userId)).orderBy(desc(auctionRooms.createdAt)).limit(20);
+  return memberships.map(({ room }) => ({ code: room.code, name: room.name, status: room.status, createdAt: room.createdAt }));
+}
+
+export async function joinAuctionRoom(user: User, codeRaw: string, teamNameRaw?: string) {
+  const code = codeRaw.trim().toUpperCase();
+  return db.transaction(async (tx) => {
+    const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, code)).for("update");
+    if (!room || room.status !== "waiting") throw new HttpError("Room not found or the auction has already started.", 404);
+    const [existing] = await tx.select().from(auctionMembers).where(and(eq(auctionMembers.roomId, room.id), eq(auctionMembers.userId, user.id)));
+    if (existing) return { code, teamName: existing.teamName };
+    const members = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id));
+    if (members.length >= SETTINGS.teamLimit) throw new HttpError("This auction already has 8 teams.", 409);
+    const clean = (teamNameRaw || `${user.displayName} XI`).trim().slice(0, 24) || `${user.displayName} XI`;
+    const [member] = await tx.insert(auctionMembers).values({ roomId: room.id, userId: user.id, teamName: clean, budgetRemaining: (room.settings as typeof SETTINGS).budget ?? SETTINGS.budget, squad: [] }).returning();
+    return { code, teamName: member.teamName };
+  });
+}
+
+export async function getAuctionRoom(userId: string, codeRaw: string) {
+  const code = codeRaw.trim().toUpperCase();
+  const [room] = await db.select().from(auctionRooms).where(eq(auctionRooms.code, code));
+  if (!room) throw new HttpError("Auction room not found.", 404);
+  const members = await db.select({ member: auctionMembers, user: users }).from(auctionMembers).innerJoin(users, eq(users.id, auctionMembers.userId)).where(eq(auctionMembers.roomId, room.id)).orderBy(auctionMembers.joinedAt);
+  const mine = members.find(({ member }) => member.userId === userId);
+  if (!mine) throw new HttpError("This is a private room. Join with its invitation code first.", 403);
+  const state = room.state as AuctionState;
+  const currentPlayerId = state.playerIds?.[state.lotIndex];
+  const currentPlayer = AUCTION_PLAYERS.find((p) => p.id === currentPlayerId) ?? null;
+  const bids = await db.select({ bid: auctionBids, member: auctionMembers }).from(auctionBids).innerJoin(auctionMembers, eq(auctionMembers.id, auctionBids.memberId)).where(eq(auctionBids.roomId, room.id)).orderBy(desc(auctionBids.createdAt)).limit(12);
+  return {
+    code: room.code, name: room.name, status: room.status, hostId: room.hostId, isHost: room.hostId === userId,
+    settings: room.settings, state: room.state, currentPlayer,
+    members: members.map(({ member, user }) => ({ id: member.id, userId: member.userId, displayName: user.displayName, teamName: member.teamName, teamColor: member.teamColor, budgetRemaining: member.budgetRemaining, squad: member.squad as SquadPick[] })),
+    myMemberId: mine.member.id,
+    bids: bids.map(({ bid, member }) => ({ amount: bid.amount, playerId: bid.playerId, teamName: member.teamName, teamColor: member.teamColor, createdAt: bid.createdAt })),
+    players: AUCTION_PLAYERS,
+  };
+}
+
+export async function setAuctionTeamColor(userId: string, codeRaw: string, colorRaw: string) {
+  const color = colorRaw.trim().toLowerCase();
+  if (!(TEAM_COLORS as readonly string[]).includes(color)) throw new HttpError("Choose one of the available team colours.", 400);
+  return db.transaction(async (tx) => {
+    const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, codeRaw.toUpperCase())).for("update");
+    if (!room) throw new HttpError("Auction room not found.", 404);
+    const [member] = await tx.select().from(auctionMembers).where(and(eq(auctionMembers.roomId, room.id), eq(auctionMembers.userId, userId)));
+    if (!member) throw new HttpError("Join this private auction first.", 403);
+    await tx.update(auctionMembers).set({ teamColor: color }).where(eq(auctionMembers.id, member.id));
+    return { ok: true, teamColor: color };
+  });
+}
+
+export async function startAuction(userId: string, codeRaw: string) {
+  return db.transaction(async (tx) => {
+    const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, codeRaw.toUpperCase())).for("update");
+    if (!room) throw new HttpError("Auction room not found.", 404);
+    if (room.hostId !== userId) throw new HttpError("Only the host can start the auction.", 403);
+    if (room.status !== "waiting") throw new HttpError("This auction has already started.");
+    const members = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id));
+    if (members.length < SETTINGS.minTeams) throw new HttpError("At least 2 team managers must join.");
+    const playerIds = AUCTION_PLAYERS.map((p) => p.id);
+    const roomSettings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>) };
+    const state: AuctionState = { playerIds, lotIndex: 0, currentBid: 0, currentBidderMemberId: null, endsAt: Date.now() + roomSettings.timerSeconds * 1000, soldPlayerIds: [], unsoldPlayerIds: [] };
+    await tx.update(auctionRooms).set({ status: "live", state, startedAt: new Date(), updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
+    return { ok: true };
+  });
+}
+
+export async function placeAuctionBid(userId: string, codeRaw: string, incrementRaw = 1) {
+  return db.transaction(async (tx) => {
+    const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, codeRaw.toUpperCase())).for("update");
+    if (!room || room.status !== "live") throw new HttpError("Auction is not live.");
+    const state = room.state as AuctionState;
+    if (!state.endsAt || Date.now() >= state.endsAt) throw new HttpError("Bidding has closed for this player.");
+    const playerId = state.playerIds[state.lotIndex];
+    const player = AUCTION_PLAYERS.find((p) => p.id === playerId);
+    if (!player) throw new HttpError("No player is currently up for auction.");
+    const [member] = await tx.select().from(auctionMembers).where(and(eq(auctionMembers.roomId, room.id), eq(auctionMembers.userId, userId)));
+    if (!member) throw new HttpError("Join this auction before bidding.", 403);
+    const squad = member.squad as SquadPick[];
+    if (squad.length >= SETTINGS.squadSize) throw new HttpError("Your squad is full.");
+    if (squad.some((p) => p.playerId === player.id)) throw new HttpError("Your team already owns this player.");
+    const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>) };
+    const allowedIncrements = [1, 2, 5, 8, 17, 42];
+    const increment = allowedIncrements.includes(incrementRaw) ? incrementRaw : 1;
+    const nextBid = state.currentBid === 0 ? player.basePrice : state.currentBid + increment;
+    const remainingSlots = settings.squadSize - squad.length - 1;
+    if (member.budgetRemaining - nextBid < remainingSlots * player.basePrice) throw new HttpError("Keep enough budget for the rest of your squad.");
+    if (state.currentBidderMemberId === member.id) throw new HttpError("Your team already holds the highest bid.");
+    await tx.insert(auctionBids).values({ roomId: room.id, memberId: member.id, playerId: player.id, amount: nextBid });
+    state.currentBid = nextBid;
+    state.currentBidderMemberId = member.id;
+    state.endsAt = Date.now() + settings.timerSeconds * 1000;
+    await tx.update(auctionRooms).set({ state, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
+    return { ok: true, amount: nextBid };
+  });
+}
+
+export async function advanceAuction(userId: string, codeRaw: string) {
+  return db.transaction(async (tx) => {
+    const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, codeRaw.toUpperCase())).for("update");
+    if (!room || room.status !== "live") throw new HttpError("Auction is not live.");
+    if (room.hostId !== userId) throw new HttpError("Only the host can close a player lot.", 403);
+    const state = room.state as AuctionState;
+    const playerId = state.playerIds[state.lotIndex];
+    if (!playerId) throw new HttpError("There are no more players.");
+    if (state.endsAt && Date.now() < state.endsAt) throw new HttpError("Wait for the bidding timer to finish.");
+    const player = AUCTION_PLAYERS.find((p) => p.id === playerId);
+    if (state.currentBidderMemberId && player) {
+      const [winner] = await tx.select().from(auctionMembers).where(eq(auctionMembers.id, state.currentBidderMemberId)).for("update");
+      if (!winner) throw new HttpError("Winning team could not be found.", 500);
+      const squad = winner.squad as SquadPick[];
+      await tx.update(auctionMembers).set({ budgetRemaining: winner.budgetRemaining - state.currentBid, squad: [...squad, { playerId, price: state.currentBid }] }).where(eq(auctionMembers.id, winner.id));
+      state.soldPlayerIds.push(playerId);
+    } else {
+      state.unsoldPlayerIds.push(playerId);
+    }
+    state.lotIndex += 1;
+    state.currentBid = 0;
+    state.currentBidderMemberId = null;
+    const updatedMembers = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id));
+    const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>) };
+    const everySquadFull = updatedMembers.length > 0 && updatedMembers.every((m) => (m.squad as SquadPick[]).length >= settings.squadSize);
+    const completed = everySquadFull || state.lotIndex >= state.playerIds.length;
+    if (completed) {
+      await tx.update(auctionRooms).set({ status: "completed", state: { ...state, endsAt: null }, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
+    } else {
+      state.endsAt = Date.now() + ({ ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>) }).timerSeconds * 1000;
+      await tx.update(auctionRooms).set({ state, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
+    }
+    return { ok: true, completed };
+  });
+}

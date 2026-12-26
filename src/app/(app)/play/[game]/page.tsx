@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Lobby } from "@/components/Lobby";
+import Link from "next/link";
 import { getCurrentUser, isVerified } from "@/lib/server/auth";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ export default async function PlayLobby({ params }: { params: Promise<{ game: st
         <h1 className="h-display text-4xl">{c.title}</h1>
         <p className="mt-2 max-w-sm text-white/70">{c.sub}</p>
       </div>
+      {game === "cricket" && <Link href="/auction" className="glass-panel flex items-center gap-3 border-violet/30 transition hover:border-violet/60"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-violet/15 text-2xl">🏆</span><span className="min-w-0 flex-1"><span className="block font-black">FULL SQUAD MODE</span><span className="block text-sm text-muted">Build your XI in an auction, then challenge another team.</span></span><span className="text-xl text-lavender">→</span></Link>}
       <Lobby game={game} verified={user ? isVerified(user) : false} authenticated={!!user} />
     </div>
   );

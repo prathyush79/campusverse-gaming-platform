@@ -7,6 +7,7 @@ import { GAME_LABEL, MODE_LABEL } from "@/lib/constants";
 import type { MatchView } from "@/lib/client/types";
 import { ChessMatch } from "@/components/ChessMatch";
 import { CricketMatch } from "@/components/CricketMatch";
+import { FullSquadCricket } from "@/components/FullSquadCricket";
 import { GameShell } from "@/components/GameBits";
 
 export function MatchClient({ id }: { id: string }) {
@@ -150,7 +151,9 @@ export function MatchClient({ id }: { id: string }) {
       ) : view.game === "chess" ? (
         <ChessMatch view={view} offset={offset} send={send} err={err} onRematch={onRematch} onExit={exit} />
       ) : (
-        <CricketMatch view={view} send={send} err={err} onRematch={onRematch} onExit={exit} />
+        (view.config as Record<string, unknown>)?.format === "squad"
+          ? <FullSquadCricket view={view} send={send} err={err} onExit={exit} />
+          : <CricketMatch view={view} send={send} err={err} onRematch={onRematch} onExit={exit} />
       )}
     </GameShell>
   );
