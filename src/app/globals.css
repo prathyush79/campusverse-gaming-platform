@@ -866,3 +866,15 @@ body:has(.auction-mobile-nav) nav[aria-label="Main"] {display:none!important;}
 @media(prefers-reduced-motion:reduce) {
  .auction-theme .auction-ball,.auction-theme .auction-feed-pulse {animation:none!important;}
 }
+
+.auction-theme:has(.auction-player-spotlight) > section.space-y-4 {margin-top:0!important;}
+.auction-theme:has(.auction-player-spotlight) .space-y-4 > :not([hidden]) ~ :not([hidden]) {margin-top:0!important;}
+@media(min-width:641px) {
+  .auction-theme:has(.auction-player-spotlight) {width:100%;margin-left:0;padding:0 0 3rem;}
+  .auction-theme:has(.auction-player-spotlight) .auction-player-spotlight {max-width:46rem;margin:0 auto .9rem;}
+  .auction-theme:has(.auction-player-spotlight) .auction-ball-stage {max-width:48rem;margin:0 auto .7rem!important;}
+  .auction-theme:has(.auction-player-spotlight) .auction-bid-metrics {max-width:46rem;margin:0 auto!important;}
+  .auction-theme:has(.auction-player-spotlight) .auction-countdown-stage {max-width:46rem;margin:.1rem auto .7rem;}
+  .auction-theme:has(.auction-player-spotlight) .auction-live-preview {max-width:46rem;margin:.9rem auto 1rem;}
+  .auction-theme:has(.auction-player-spotlight) #auction-league-hub {max-width:46rem;margin:0 auto 1rem!important;}
+}
