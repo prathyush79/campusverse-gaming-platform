@@ -99,7 +99,7 @@ export async function placeAuctionBid(userId: string, codeRaw: string, increment
     if (squad.length >= SETTINGS.squadSize) throw new HttpError("Your squad is full.");
     if (squad.some((p) => p.playerId === player.id)) throw new HttpError("Your team already owns this player.");
     const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>) };
-    const allowedIncrements = [1, 2, 5, 10, 20, 25];
+    const allowedIncrements = [1, 2, 5, 8, 17, 42];
     const increment = allowedIncrements.includes(incrementRaw) ? incrementRaw : 1;
     const nextBid = state.currentBid === 0 ? player.basePrice : state.currentBid + increment;
     const remainingSlots = settings.squadSize - squad.length - 1;
