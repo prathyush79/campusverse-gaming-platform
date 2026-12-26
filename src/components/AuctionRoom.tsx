@@ -67,6 +67,14 @@ export function AuctionRoom({ code }: { code: string }) {
   }, [code]);
 
   const sortedMembers = useMemo(() => [...(data?.members ?? [])].sort((a, b) => b.squad.length - a.squad.length || b.budgetRemaining - a.budgetRemaining), [data?.members]);
+  const liveRemaining = data?.state?.endsAt ? Math.max(0, Math.ceil((data.state.endsAt - now) / 1000)) : 0;
+  useEffect(() => {
+    const bid = data?.state?.currentBid ?? 0; const sold = data?.state?.soldPlayerIds?.length ?? 0;
+    if (lastBidRef.current !== null && bid !== lastBidRef.current && bid > 0) playSound("bid");
+    if (lastSoldRef.current !== null && sold !== lastSoldRef.current) playSound("sold");
+    if (lastSecondRef.current !== null && liveRemaining !== lastSecondRef.current && liveRemaining > 0 && liveRemaining <= 5) playSound("tick");
+    lastBidRef.current = bid; lastSoldRef.current = sold; lastSecondRef.current = liveRemaining;
+  }, [data?.state?.currentBid, data?.state?.soldPlayerIds?.length, liveRemaining, soundOn]);
 
   useEffect(() => {
     refresh();
@@ -103,13 +111,6 @@ export function AuctionRoom({ code }: { code: string }) {
   const soldCount = state.soldPlayerIds?.length ?? 0;
   const totalLots = state.playerIds?.length ?? data.players.length;
   const progress = totalLots ? Math.min(100, (state.lotIndex / totalLots) * 100) : 0;
-  useEffect(() => {
-    const bid = state.currentBid; const sold = state.soldPlayerIds?.length ?? 0;
-    if (lastBidRef.current !== null && bid !== lastBidRef.current && bid > 0) playSound("bid");
-    if (lastSoldRef.current !== null && sold !== lastSoldRef.current) playSound("sold");
-    if (lastSecondRef.current !== null && remaining !== lastSecondRef.current && remaining > 0 && remaining <= 5) playSound("tick");
-    lastBidRef.current = bid; lastSoldRef.current = sold; lastSecondRef.current = remaining;
-  }, [state.currentBid, state.soldPlayerIds?.length, remaining, soundOn]);
   return (
     <div className="auction-theme rise mx-auto max-w-6xl space-y-5 pb-10">
       <div className="flex items-center justify-between gap-3">
@@ -147,7 +148,7 @@ export function AuctionRoom({ code }: { code: string }) {
           </div>
           <div className="card flex flex-col justify-between gap-5">
             <div><div className="flex items-center gap-2"><Trophy className="h-5 w-5 text-lavender" /><p className="font-black">League rules</p></div><div className="mt-4 space-y-3">{[["Starting purse", money(data.settings.budget, data.settings.budget)], ["Squad target", "11 players"], ["Managers", "2–8 teams"], ["Bid steps", "1 / 2 / 5 / 10 / 20 / 25 cr"], ["Bid timer", `${data.settings.timerSeconds} seconds`]].map(([label, value]) => <div key={label} className="flex justify-between gap-3 border-b border-white/[.06] pb-2 text-sm"><span className="text-muted">{label}</span><b>{value}</b></div>)}</div></div>
-            <p className="text-xs leading-5 text-muted">Credits are virtual and only used inside FIASCO. No deposits, entry fees or cash prizes.</p>
+            <p className="text-xs leading-5 text-muted">The purse is virtual and only used inside FIASCO. No deposits, entry fees or cash prizes.</p>
           </div>
         </section>
       ) : data.status === "completed" ? (
@@ -193,7 +194,7 @@ export function AuctionRoom({ code }: { code: string }) {
 
             <div className="card">
               <div className="flex items-center justify-between"><div><p className="eyebrow">BID HISTORY</p><h3 className="h-display mt-1 text-xl">The bidding war</h3></div><span className="chip">{data.bids.length} bids</span></div>
-              <div className="mt-4 space-y-2">{data.bids.slice(0, 6).map((bid, index) => <div key={index} className="flex items-center justify-between gap-3 rounded-xl bg-white/[.035] px-3 py-2"><div className="flex min-w-0 items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-violet/15 text-xs font-black text-lavender">{index + 1}</span><div className="min-w-0"><p className="truncate text-sm font-bold">{bid.teamName}</p><p className="text-[10px] text-muted">{bid.playerId === player?.id ? "Current lot" : "Previous lot"}</p></div></div><b className="shrink-0 text-sm text-lavender">{bid.amount} cr</b></div>)}{data.bids.length === 0 && <p className="py-5 text-center text-sm text-muted">The first bid is waiting to happen.</p>}</div>
+              <div className="mt-4 space-y-2">{data.bids.slice(0, 6).map((bid, index) => <div key={index} className="flex items-center justify-between gap-3 rounded-xl bg-white/[.035] px-3 py-2"><div className="flex min-w-0 items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-violet/15 text-xs font-black text-lavender">{index + 1}</span><div className="min-w-0"><p className="truncate text-sm font-bold">{bid.teamName}</p><p className="text-[10px] text-muted">{bid.playerId === player?.id ? "Current lot" : "Previous lot"}</p></div></div><b className="shrink-0 text-sm text-lavender">{money(bid.amount, data.settings.budget)}</b></div>)}{data.bids.length === 0 && <p className="py-5 text-center text-sm text-muted">The first bid is waiting to happen.</p>}</div>
             </div>
           </div>
 
