@@ -97,7 +97,7 @@ body { background: radial-gradient(circle at 12% 0%, rgba(91,56,170,.26), transp
 
 
 /* FIASCO Auction: stadium editorial palette — midnight, chalk, coral, brass */
-.auction-theme { --auction-ink:#101923; --auction-panel:#192431; --auction-panel-2:#202e3b; --auction-line:rgba(233,226,211,.13); --auction-paper:#f1ecdf; --auction-muted:#a8b1b5; --auction-coral:#ff7968; --auction-gold:#e7bd72; color:var(--auction-paper); }
+.auction-theme { --color-violet:#ff7968; --color-lime:#e7bd72; --color-lime-dim:#cfa85e; --color-forest:#273847; --color-forest-2:#354a5b; --color-muted:#a8b1b5; --auction-ink:#101923; --auction-panel:#192431; --auction-panel-2:#202e3b; --auction-line:rgba(233,226,211,.13); --auction-paper:#f1ecdf; --auction-muted:#a8b1b5; --auction-coral:#ff7968; --auction-gold:#e7bd72; color:var(--auction-paper); }
 .auction-theme .glass-hero { background:linear-gradient(118deg,#273847 0%,#172430 52%,#111b25 100%); border-color:rgba(231,189,114,.28); box-shadow:0 24px 80px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.1); }
 .auction-theme .hero-orb-one { background:#ff7968; opacity:.23; }
 .auction-theme .hero-orb-two { background:#e7bd72; opacity:.18; }
