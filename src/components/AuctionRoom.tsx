@@ -74,7 +74,7 @@ export function AuctionRoom({ code }: { code: string }) {
   const trackedLots = useMemo(() => {
     if (!data) return [] as { player: Player; status: "upcoming" | "sold" | "unsold" }[];
     const sold = new Set(data.state.soldPlayerIds ?? []); const unsold = new Set(data.state.unsoldPlayerIds ?? []);
-    return data.state.playerIds.map((id, index) => ({ player: data.players.find((item) => item.id === id), status: sold.has(id) ? "sold" as const : unsold.has(id) ? "unsold" as const : index > data.state.lotIndex ? "upcoming" as const : "upcoming" as const })).filter((item): item is { player: Player; status: "upcoming" | "sold" | "unsold" } => Boolean(item.player));
+    return (data.state.playerIds ?? []).map((id, index) => ({ player: data.players.find((item) => item.id === id), status: sold.has(id) ? "sold" as const : unsold.has(id) ? "unsold" as const : index > data.state.lotIndex ? "upcoming" as const : "upcoming" as const })).filter((item): item is { player: Player; status: "upcoming" | "sold" | "unsold" } => Boolean(item.player));
   }, [data]);
   const visibleLots = trackedLots.filter((item) => item.status === lotTab && (item.player.name.toLowerCase().includes(lotSearch.toLowerCase()) || item.player.role.toLowerCase().includes(lotSearch.toLowerCase())));
   const liveRemaining = data?.state?.endsAt ? Math.max(0, Math.ceil((data.state.endsAt - now) / 1000)) : 0;
