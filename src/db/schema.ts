@@ -183,3 +183,36 @@ export type Match = typeof matches.$inferSelect;
 export type College = typeof colleges.$inferSelect;
 
 export * from "./community-schema";
+
+/* -------------------------- Private auctions -------------------------- */
+export const auctionRooms = pgTable("auction_rooms", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
+  hostId: uuid("host_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("waiting"),
+  settings: jsonb("settings").notNull().default(sql`'{}'::jsonb`),
+  state: jsonb("state").notNull().default(sql`'{}'::jsonb`),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  startedAt: timestamp("started_at"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (t) => [index("auction_rooms_host_idx").on(t.hostId), index("auction_rooms_status_idx").on(t.status)]);
+
+export const auctionMembers = pgTable("auction_members", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  roomId: uuid("room_id").notNull().references(() => auctionRooms.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  teamName: text("team_name").notNull(),
+  budgetRemaining: integer("budget_remaining").notNull().default(1000),
+  squad: jsonb("squad").notNull().default(sql`'[]'::jsonb`),
+  joinedAt: timestamp("joined_at").notNull().defaultNow(),
+}, (t) => [uniqueIndex("auction_members_room_user_unique").on(t.roomId, t.userId), index("auction_members_room_idx").on(t.roomId)]);
+
+export const auctionBids = pgTable("auction_bids", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  roomId: uuid("room_id").notNull().references(() => auctionRooms.id, { onDelete: "cascade" }),
+  memberId: uuid("member_id").notNull().references(() => auctionMembers.id, { onDelete: "cascade" }),
+  playerId: text("player_id").notNull(),
+  amount: integer("amount").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (t) => [index("auction_bids_room_created_idx").on(t.roomId, t.createdAt)]);
