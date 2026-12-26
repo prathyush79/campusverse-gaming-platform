@@ -137,7 +137,7 @@ export async function startAuction(userId: string, codeRaw: string) {
     const playerIds = AUCTION_PLAYERS.map((p) => p.id);
     const roomSettings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>), timerSeconds: 10 };
     const state: AuctionState = { playerIds, lotIndex: 0, currentBid: 0, currentBidderMemberId: null, endsAt: Date.now() + roomSettings.timerSeconds * 1000, soldPlayerIds: [], unsoldPlayerIds: [] };
-    await tx.update(auctionRooms).set({ status: "live", state, startedAt: new Date(), updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
+    await tx.update(auctionRooms).set({ status: "live", settings: roomSettings, state, startedAt: new Date(), updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
     return { ok: true };
   });
 }
