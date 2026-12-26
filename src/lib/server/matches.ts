@@ -482,6 +482,7 @@ export async function act(userId: string, id: string, action: Record<string, unk
 async function rematch(userId: string, id: string) {
   const [m] = await db.select().from(matches).where(eq(matches.id, id));
   if (!m || m.status !== "finished") throw new HttpError("Match is not finished.", 409);
+  if ((m.config as Record<string, unknown>)?.format === "squad") throw new HttpError("Start a new full-squad match from your completed auction room.");
   const seat = seatOf(m, userId);
   if (!seat) throw new HttpError("You are not a player in this match.", 403);
   if (m.game === "chess" && m.mode === "computer") throw new HttpError("Start a new game from the lobby.");
