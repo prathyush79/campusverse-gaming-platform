@@ -39,7 +39,7 @@ export function FullSquadCricket({ view, send, err, onExit }: {
     <div className="grid grid-cols-2 gap-3">
       {(["p1", "p2"] as Slot[]).map((slot) => <div key={slot} className={`rounded-2xl border p-3 ${batter === slot && active ? "border-lime/60 bg-forest" : "border-line bg-panel"}`}>
         <p className="truncate text-xs font-black uppercase tracking-wider text-muted">{st.teams[slot].name}{slot === me ? " · YOU" : ""}</p>
-        <p className="h-display mt-1 text-4xl tabular-nums">{st.scores[slot]}<span className="ml-1 text-base text-muted">/{slot === batter ? st.wickets : st.innings === 2 ? (11 - st.teams[slot].players.length) : "—"}</span></p>
+        <p className="h-display mt-1 text-4xl tabular-nums">{st.scores[slot]}<span className="ml-1 text-base text-muted">/{slot === batter ? st.wickets : "—"}</span></p>
         <p className="mt-1 text-xs font-bold text-muted">{batter === slot && active ? "🏏 BATTING" : "BOWLING"}</p>
       </div>)}
     </div>
