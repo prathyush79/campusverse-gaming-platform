@@ -14,7 +14,7 @@ export async function POST(req: Request, ctx: Context) {
     const action = str(body.action, 20);
     if (action === "join") return Response.json(await joinAuctionRoom(user, code, str(body.teamName, 24)));
     if (action === "start") return Response.json(await startAuction(user.id, code));
-    if (action === "bid") return Response.json(await placeAuctionBid(user.id, code));
+    if (action === "bid") return Response.json(await placeAuctionBid(user.id, code, Number(body.increment) || 1));
     if (action === "advance") return Response.json(await advanceAuction(user.id, code));
     if (action === "play") return Response.json(await createSquadCricketMatch(user.id, code, str(body.opponentMemberId, 64), body.overs));
     return Response.json({ error: "Unknown auction action." }, { status: 400 });
