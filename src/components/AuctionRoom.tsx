@@ -41,6 +41,7 @@ export function AuctionRoom({ code }: { code: string }) {
   const [data, setData] = useState<RoomData | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [bidMessage, setBidMessage] = useState("");
   const [now, setNow] = useState(Date.now());
   const [bidIncrement, setBidIncrement] = useState(1);
   const [soundOn, setSoundOn] = useState(false);
@@ -108,9 +109,45 @@ export function AuctionRoom({ code }: { code: string }) {
 
   async function action(actionName: string, increment?: number) {
     setBusy(true); setError("");
-    try { await call("/api/auction/" + code, { method: "POST", body: JSON.stringify({ action: actionName, increment }) }); await refresh(); }
-    catch (e) { setError(e instanceof Error ? e.message : "Action failed."); }
-    finally { setBusy(false); }
+    if (actionName === "bid") {
+      // Show the bid immediately so the auction feels responsive while the
+      // server validates it. A failed bid is rolled back by the refresh below.
+      setData((previous) => {
+        if (!previous?.currentPlayer) return previous;
+        const me = previous.members.find((member) => member.id === previous.myMemberId);
+        if (!me) return previous;
+        const amount = previous.state.currentBid === 0
+          ? previous.currentPlayer.basePrice
+          : previous.state.currentBid + (increment ?? 1);
+        return {
+          ...previous,
+          state: {
+            ...previous.state,
+            currentBid: amount,
+            currentBidderMemberId: me.id,
+            endsAt: Date.now() + 10_000,
+          },
+          bids: [{
+            amount,
+            playerId: previous.currentPlayer.id,
+            teamName: me.teamName,
+            teamColor: me.teamColor,
+            createdAt: new Date().toISOString(),
+          }, ...previous.bids],
+        };
+      });
+    }
+    try {
+      const result = await call("/api/auction/" + code, { method: "POST", body: JSON.stringify({ action: actionName, increment }) });
+      await refresh();
+      if (actionName === "bid") {
+        setBidMessage("BID CONFIRMED · " + money(result.amount, data?.settings.budget ?? 120));
+        window.setTimeout(() => setBidMessage(""), 2200);
+      }
+    } catch (e) {
+      if (actionName === "bid") await refresh();
+      setError(e instanceof Error ? e.message : "Action failed.");
+    } finally { setBusy(false); }
   }
 
   async function playSquad(opponentMemberId: string) {
@@ -207,10 +244,12 @@ export function AuctionRoom({ code }: { code: string }) {
                   <div className="relative grid aspect-square place-items-center overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#34465a] via-[#1d2938] to-[#101722]"><span className="h-display text-7xl text-white/20">{player.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</span><img src={`/api/auction/player-image?playerId=${encodeURIComponent(player.id)}`} alt={player.name} className="absolute inset-0 h-full w-full object-cover object-top" loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} /><span className="absolute bottom-3 left-3 right-3 text-center text-[9px] font-black tracking-[.22em] text-white/80 drop-shadow">FIASCO PLAYER CARD</span></div>
                 </div>
                 <div className="relative mt-6 rounded-2xl border border-violet/25 bg-black/25 p-4 sm:p-5">
-                  <div className="flex items-end justify-between gap-3"><div><p className="eyebrow">CURRENT BID</p><p className="h-display mt-1 text-5xl tabular-nums text-lavender sm:text-6xl">{state.currentBid ? money(state.currentBid, data.settings.budget) : "—"}</p></div><div className="text-right"><p className="text-[10px] font-black uppercase tracking-widest text-muted">Time remaining</p><p className={"h-display mt-1 text-4xl tabular-nums " + (remaining <= 5 ? "text-danger" : "text-white")}>{remaining}<span className="text-base">s</span></p></div></div>
+                  <div className="flex items-end justify-between gap-3"><div><p className="eyebrow">CURRENT BID</p><p className="h-display mt-1 text-5xl tabular-nums text-lavender sm:text-6xl">{state.currentBid ? money(state.currentBid, data.settings.budget) : "—"}</p></div><div className="text-right"><p className="text-[10px] font-black uppercase tracking-widest text-muted">Time remaining</p><p className={"h-display mt-1 text-4xl tabular-nums transition-colors " + (remaining <= 5 ? "text-danger animate-pulse" : "text-white")}>{remaining}<span className="text-base">s</span></p></div></div>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className={"h-full rounded-full transition-[width] duration-300 " + (remaining <= 5 ? "bg-rose-400" : "bg-lavender")} style={{ width: Math.max(0, Math.min(100, remaining * 10)) + "%" }} /></div>
+                  {bidMessage && <p role="status" className="mt-3 rounded-lg border border-emerald-300/20 bg-emerald-300/10 px-3 py-2 text-center text-[10px] font-black tracking-widest text-emerald-200 animate-pulse">{bidMessage}</p>}
                   <div className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-white/[.04] px-3 py-2"><div className="flex min-w-0 items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: leader ? (leader.teamColor || teamColor(leader.teamName)) : "#ffffff40", boxShadow: leader ? `0 0 14px ${(leader.teamColor || teamColor(leader.teamName))}88` : "none" }} /><Crown className="h-4 w-4 text-amber-300" /><div className="min-w-0"><p className="text-[9px] font-bold uppercase tracking-widest text-muted">Highest bidder</p><p className="truncate text-sm font-black">{leader?.teamName ?? "Opening bid awaits"}</p><p className="text-[10px] text-muted">{leader ? `${leader.displayName} is leading this player` : "Be the first to bid"}</p></div></div>{leader && <span className="chip" style={{ borderColor: `${leader.teamColor || teamColor(leader.teamName)}88`, color: leader.teamColor || teamColor(leader.teamName) }}>LEADING</span>}</div>
                 </div>
-                <div className="mt-4 rounded-xl border border-white/10 bg-black/15 p-3"><div className="mb-2 flex items-center justify-between"><span className="text-[10px] font-black uppercase tracking-widest text-muted">Choose your raise</span><span className="text-xs font-black text-lavender">Next bid: {money(nextBid, data.settings.budget)}</span></div><div className="grid grid-cols-3 gap-2">{[1, 2, 5].map((step) => <button type="button" key={step} data-on={bidIncrement === step} aria-pressed={bidIncrement === step} onClick={() => setBidIncrement(step)} className="rounded-lg border border-white/10 bg-white/[.04] px-2 py-2 text-xs font-black text-white/75 data-[on=true]:border-[#ff7968] data-[on=true]:bg-[#ff7968]/15 data-[on=true]:text-[#ff9a8e]">+₹{step}cr</button>)}</div></div><button className="btn btn-primary relative mt-3 w-full !min-h-16 text-lg" disabled={busy || remaining === 0 || !mine || mine.squad.length >= data.settings.squadSize || mine.budgetRemaining < nextBid || leader?.id === data.myMemberId} onClick={() => action("bid", storedIncrement)}><Gavel className="h-5 w-5" /> {leader?.id === data.myMemberId ? "You hold the top bid" : "BID " + money(nextBid, data.settings.budget)} <Zap className="h-4 w-4" /></button>
+                <div className="mt-4 rounded-xl border border-white/10 bg-black/15 p-3"><div className="mb-2 flex items-center justify-between"><span className="text-[10px] font-black uppercase tracking-widest text-muted">Choose your raise</span><span className="text-xs font-black text-lavender">Next bid: {money(nextBid, data.settings.budget)}</span></div><div className="grid grid-cols-3 gap-2">{[1, 2, 5].map((step) => <button type="button" key={step} data-on={bidIncrement === step} aria-pressed={bidIncrement === step} onClick={() => setBidIncrement(step)} className="rounded-lg border border-white/10 bg-white/[.04] px-2 py-2 text-xs font-black text-white/75 data-[on=true]:border-[#ff7968] data-[on=true]:bg-[#ff7968]/15 data-[on=true]:text-[#ff9a8e]">+₹{step}cr</button>)}</div></div><button className="btn btn-primary relative mt-3 w-full !min-h-16 text-lg transition-transform active:scale-[.98]" disabled={busy || remaining === 0 || !mine || mine.squad.length >= data.settings.squadSize || mine.budgetRemaining < nextBid || leader?.id === data.myMemberId} onClick={() => action("bid", storedIncrement)}><Gavel className="h-5 w-5" /> {leader?.id === data.myMemberId ? "You hold the top bid" : "BID " + money(nextBid, data.settings.budget)} <Zap className="h-4 w-4" /></button>
                 <p className="mt-2 text-center text-[10px] text-muted">{money(mine?.budgetRemaining ?? 0, data.settings.budget)} available · {mine?.squad.length ?? 0}/{data.settings.squadSize} signed</p>
                 <p className="mt-3 text-center text-[10px] font-semibold text-muted">AUTO-CLOSE · Highest bidder wins when the 10-second timer expires.</p>
                 {data.isHost && <button type="button" className="btn btn-ghost mt-2 w-full !border !border-rose-400/25 !text-rose-300 hover:!bg-rose-400/10" disabled={busy} onClick={() => { if (window.confirm("Mark " + (player?.name ?? "this player") + " as UNSOLD and move to the next player?")) void action("unsold"); }}>Mark player UNSOLD</button>}
