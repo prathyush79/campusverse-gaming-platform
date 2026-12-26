@@ -108,7 +108,7 @@ export async function placeAuctionBid(userId: string, codeRaw: string, increment
     await tx.insert(auctionBids).values({ roomId: room.id, memberId: member.id, playerId: player.id, amount: nextBid });
     state.currentBid = nextBid;
     state.currentBidderMemberId = member.id;
-    state.endsAt = Date.now() + SETTINGS.timerSeconds * 1000;
+    state.endsAt = Date.now() + settings.timerSeconds * 1000;
     await tx.update(auctionRooms).set({ state, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
     return { ok: true, amount: nextBid };
   });
