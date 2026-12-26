@@ -12,11 +12,11 @@ export async function GET(request: Request) {
       headers: { "User-Agent": "FIASCO-Auction/1.0 (player card thumbnails)" },
       next: { revalidate: 86400 },
     });
-    if (!response.ok) return Response.json({ imageUrl: null }, { headers: { "Cache-Control": "public, s-maxage=3600" } });
+    if (!response.ok) return new Response(null, { status: 404 });
     const page = await response.json() as { thumbnail?: { source?: string }; originalimage?: { source?: string } };
     const imageUrl = page.thumbnail?.source || page.originalimage?.source || null;
-    return Response.json({ imageUrl }, { headers: { "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800" } });
+    return imageUrl ? Response.redirect(imageUrl, 302) : new Response(null, { status: 404 });
   } catch {
-    return Response.json({ imageUrl: null }, { headers: { "Cache-Control": "public, s-maxage=3600" } });
+    return new Response(null, { status: 404 });
   }
 }
