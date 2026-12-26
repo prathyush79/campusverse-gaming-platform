@@ -149,7 +149,7 @@ export function AuctionHome() {
 
       <div className="flex items-start gap-2 rounded-xl border border-white/[.07] bg-white/[.025] px-4 py-3 text-xs leading-5 text-muted">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-lavender" />
-        <p>Game credits are virtual and only used for team-building. No deposits, entry fees or cash prizes. Each participant manages one team.</p>
+        <p>The ₹120 crore purse is virtual and only used for team-building. No deposits, entry fees or cash prizes. Each participant manages one team.</p>
       </div>
     </div>
   );
