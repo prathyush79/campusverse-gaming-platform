@@ -23,7 +23,7 @@ async function call(url: string, init?: RequestInit) {
   return data;
 }
 
-function money(value: number, budget: number) { return budget === 120 ? `₹${value}cr` : `${value} credits`; }
+function money(value: number, budget: number) { const crores = value / (budget / 120); return `₹${Number(crores.toFixed(2)).toString()}cr`; }
 
 function roleCount(member: Member, players: Player[], role: string) {
   return member.squad.filter((pick) => (players.find((player) => player.id === pick.playerId)?.role || "").toLowerCase().includes(role)).length;
@@ -38,6 +38,9 @@ export function AuctionRoom({ code }: { code: string }) {
   const [now, setNow] = useState(Date.now());
   const [bidIncrement, setBidIncrement] = useState(1);
   const [soundOn, setSoundOn] = useState(false);
+  const [lotTab, setLotTab] = useState<"upcoming" | "sold" | "unsold">("upcoming");
+  const [lotSearch, setLotSearch] = useState("");
+  const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
   const audioRef = useRef<AudioContext | null>(null);
   const lastBidRef = useRef<number | null>(null);
   const lastSoldRef = useRef<number | null>(null);
@@ -68,6 +71,12 @@ export function AuctionRoom({ code }: { code: string }) {
   }, [code]);
 
   const sortedMembers = useMemo(() => [...(data?.members ?? [])].sort((a, b) => b.squad.length - a.squad.length || b.budgetRemaining - a.budgetRemaining), [data?.members]);
+  const trackedLots = useMemo(() => {
+    if (!data) return [] as { player: Player; status: "upcoming" | "sold" | "unsold" }[];
+    const sold = new Set(data.state.soldPlayerIds ?? []); const unsold = new Set(data.state.unsoldPlayerIds ?? []);
+    return data.state.playerIds.map((id, index) => ({ player: data.players.find((item) => item.id === id), status: sold.has(id) ? "sold" as const : unsold.has(id) ? "unsold" as const : index > data.state.lotIndex ? "upcoming" as const : "upcoming" as const })).filter((item): item is { player: Player; status: "upcoming" | "sold" | "unsold" } => Boolean(item.player));
+  }, [data]);
+  const visibleLots = trackedLots.filter((item) => item.status === lotTab && (item.player.name.toLowerCase().includes(lotSearch.toLowerCase()) || item.player.role.toLowerCase().includes(lotSearch.toLowerCase())));
   const liveRemaining = data?.state?.endsAt ? Math.max(0, Math.ceil((data.state.endsAt - now) / 1000)) : 0;
   useEffect(() => {
     const bid = data?.state?.currentBid ?? 0; const sold = data?.state?.soldPlayerIds?.length ?? 0; const unsold = data?.state?.unsoldPlayerIds?.length ?? 0;
@@ -109,7 +118,8 @@ export function AuctionRoom({ code }: { code: string }) {
   const remaining = state.endsAt ? Math.max(0, Math.ceil((state.endsAt - now) / 1000)) : 0;
   const leader = data.members.find((member) => member.id === state.currentBidderMemberId);
   const mine = data.members.find((member) => member.id === data.myMemberId);
-  const nextBid = state.currentBid === 0 ? (player?.basePrice ?? 2) : state.currentBid + bidIncrement;
+  const storedIncrement = Math.max(1, Math.round(bidIncrement * data.settings.budget / 120));
+  const nextBid = state.currentBid === 0 ? (player?.basePrice ?? 2) : state.currentBid + storedIncrement;
   const soldCount = state.soldPlayerIds?.length ?? 0;
   const totalLots = state.playerIds?.length ?? data.players.length;
   const progress = totalLots ? Math.min(100, (state.lotIndex / totalLots) * 100) : 0;
@@ -149,7 +159,7 @@ export function AuctionRoom({ code }: { code: string }) {
             {!data.isHost && <p className="rounded-xl border border-white/10 bg-white/[.03] p-3 text-sm text-muted">You’re in. Waiting for the host to start the auction.</p>}
           </div>
           <div className="card flex flex-col justify-between gap-5">
-            <div><div className="flex items-center gap-2"><Trophy className="h-5 w-5 text-lavender" /><p className="font-black">League rules</p></div><div className="mt-4 space-y-3">{[["Starting purse", money(data.settings.budget, data.settings.budget)], ["Squad target", "11 players"], ["Managers", "2–8 teams"], ["Bid steps", "1 / 2 / 5 / 10 / 20 / 25 cr"], ["Bid timer", `${data.settings.timerSeconds} seconds`]].map(([label, value]) => <div key={label} className="flex justify-between gap-3 border-b border-white/[.06] pb-2 text-sm"><span className="text-muted">{label}</span><b>{value}</b></div>)}</div></div>
+            <div><div className="flex items-center gap-2"><Trophy className="h-5 w-5 text-lavender" /><p className="font-black">League rules</p></div><div className="mt-4 space-y-3">{[["Starting purse", money(data.settings.budget, data.settings.budget)], ["Squad target", "11 players"], ["Managers", "2–8 teams"], ["Bid steps", "₹1cr / ₹2cr / ₹5cr"], ["Bid timer", `${data.settings.timerSeconds} seconds`]].map(([label, value]) => <div key={label} className="flex justify-between gap-3 border-b border-white/[.06] pb-2 text-sm"><span className="text-muted">{label}</span><b>{value}</b></div>)}</div></div>
             <p className="text-xs leading-5 text-muted">The purse is virtual and only used inside FIASCO. No deposits, entry fees or cash prizes.</p>
           </div>
         </section>
@@ -188,7 +198,7 @@ export function AuctionRoom({ code }: { code: string }) {
                   <div className="flex items-end justify-between gap-3"><div><p className="eyebrow">CURRENT BID</p><p className="h-display mt-1 text-5xl tabular-nums text-lavender sm:text-6xl">{state.currentBid ? money(state.currentBid, data.settings.budget) : "—"}</p></div><div className="text-right"><p className="text-[10px] font-black uppercase tracking-widest text-muted">Time remaining</p><p className={"h-display mt-1 text-4xl tabular-nums " + (remaining <= 5 ? "text-danger" : "text-white")}>{remaining}<span className="text-base">s</span></p></div></div>
                   <div className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-white/[.04] px-3 py-2"><div className="flex items-center gap-2"><Crown className="h-4 w-4 text-amber-300" /><div><p className="text-[9px] font-bold uppercase tracking-widest text-muted">Highest bidder</p><p className="text-sm font-black">{leader?.teamName ?? "Opening bid awaits"}</p></div></div>{leader && <span className="chip">LEADING</span>}</div>
                 </div>
-                <div className="mt-4 rounded-xl border border-white/10 bg-black/15 p-3"><div className="mb-2 flex items-center justify-between"><span className="text-[10px] font-black uppercase tracking-widest text-muted">Choose your raise</span><span className="text-xs font-black text-lavender">Next bid: {money(nextBid, data.settings.budget)}</span></div><div className="grid grid-cols-3 gap-2">{[1, 2, 5, 10, 20, 25].map((step) => <button type="button" key={step} data-on={bidIncrement === step} aria-pressed={bidIncrement === step} onClick={() => setBidIncrement(step)} className="rounded-lg border border-white/10 bg-white/[.04] px-2 py-2 text-xs font-black text-white/75 data-[on=true]:border-[#ff7968] data-[on=true]:bg-[#ff7968]/15 data-[on=true]:text-[#ff9a8e]">+₹{step}cr</button>)}</div></div><button className="btn btn-primary relative mt-3 w-full !min-h-16 text-lg" disabled={busy || remaining === 0 || !mine || mine.squad.length >= data.settings.squadSize || mine.budgetRemaining < nextBid || leader?.id === data.myMemberId} onClick={() => action("bid", bidIncrement)}><Gavel className="h-5 w-5" /> {leader?.id === data.myMemberId ? "You hold the top bid" : "BID " + money(nextBid, data.settings.budget)} <Zap className="h-4 w-4" /></button>
+                <div className="mt-4 rounded-xl border border-white/10 bg-black/15 p-3"><div className="mb-2 flex items-center justify-between"><span className="text-[10px] font-black uppercase tracking-widest text-muted">Choose your raise</span><span className="text-xs font-black text-lavender">Next bid: {money(nextBid, data.settings.budget)}</span></div><div className="grid grid-cols-3 gap-2">{[1, 2, 5].map((step) => <button type="button" key={step} data-on={bidIncrement === step} aria-pressed={bidIncrement === step} onClick={() => setBidIncrement(step)} className="rounded-lg border border-white/10 bg-white/[.04] px-2 py-2 text-xs font-black text-white/75 data-[on=true]:border-[#ff7968] data-[on=true]:bg-[#ff7968]/15 data-[on=true]:text-[#ff9a8e]">+₹{step}cr</button>)}</div></div><button className="btn btn-primary relative mt-3 w-full !min-h-16 text-lg" disabled={busy || remaining === 0 || !mine || mine.squad.length >= data.settings.squadSize || mine.budgetRemaining < nextBid || leader?.id === data.myMemberId} onClick={() => action("bid", bidIncrement)}><Gavel className="h-5 w-5" /> {leader?.id === data.myMemberId ? "You hold the top bid" : "BID " + money(nextBid, data.settings.budget)} <Zap className="h-4 w-4" /></button>
                 <p className="mt-2 text-center text-[10px] text-muted">{money(mine?.budgetRemaining ?? 0, data.settings.budget)} available · {mine?.squad.length ?? 0}/{data.settings.squadSize} signed</p>
                 {data.isHost && <button className="btn btn-ghost mt-3 w-full" disabled={busy || remaining > 0} onClick={() => action("advance")}>Close lot & reveal result <ArrowUpRight className="h-4 w-4" /></button>}
               </> : <p className="py-12 text-center text-sm text-muted">Waiting for the next player lot…</p>}
@@ -203,7 +213,7 @@ export function AuctionRoom({ code }: { code: string }) {
           <aside className="space-y-4 lg:sticky lg:top-4">
             <div className="card">
               <div className="flex items-center justify-between"><div><p className="eyebrow">THE FRANCHISES</p><h3 className="h-display mt-1 text-xl">Manager leaderboard</h3></div><Medal className="h-5 w-5 text-lavender" /></div>
-              <div className="mt-4 space-y-3">{sortedMembers.map((member, index) => <div key={member.id} className={"rounded-xl border p-3 " + (member.id === data.myMemberId ? "border-violet/40 bg-violet/10" : "border-white/[.06] bg-white/[.025]")}><div className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-black/20 text-xs font-black text-lavender">{index + 1}</span><div className="min-w-0"><p className="truncate text-sm font-black">{member.teamName}</p><p className="text-[10px] text-muted">{member.id === data.myMemberId ? "YOUR TEAM" : member.displayName}</p></div></div><b className="shrink-0 text-sm text-lavender">{money(member.budgetRemaining, data.settings.budget)}</b></div><div className="mt-3 flex items-center justify-between text-[10px] text-muted"><span>{member.squad.length}/{data.settings.squadSize} players</span><span>{Math.round((member.budgetRemaining / data.settings.budget) * 100)}% purse left</span></div><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/30"><div className="progress-violet h-full rounded-full transition-all" style={{ width: Math.max(0, Math.min(100, member.budgetRemaining / data.settings.budget * 100)) + "%" }} /></div></div>)}</div>
+              undefined
             </div>
             <div className="card">
               <div className="flex items-center gap-2"><Wallet className="h-4 w-4 text-lavender" /><h3 className="font-black">Your squad strategy</h3></div>
