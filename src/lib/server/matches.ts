@@ -8,6 +8,7 @@ import { computerPick, initCricket, other, resolveIfReady, validPick, type Crick
 import { HttpError } from "@/lib/server/http";
 import { isVerified } from "@/lib/server/auth";
 import { settleMatch, type Result, type Tx } from "@/lib/server/settle";
+import { resolveSquadBall, type SquadCricketState } from "@/lib/cricket/squad-engine";
 
 const START_FEN = new Chess().fen();
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -415,6 +416,22 @@ async function chessAction(tx: Tx, m: Match, userId: string, seat: Slot, a: Reco
 }
 
 /* ------------------------------- cricket ------------------------------ */
+
+async function squadCricketAction(tx: Tx, m: Match, seat: Slot, a: Record<string, unknown>) {
+  const st = m.state as SquadCricketState;
+  if (a.type === "resign") {
+    await settleMatch(tx, m, other(seat), "forfeit");
+    return;
+  }
+  if (a.type !== "pick") throw new HttpError("Unknown action.");
+  const n = a.n;
+  if (!validPick(n)) throw new HttpError("Pick a number from 1 to 6.");
+  if (st.picks[seat] !== undefined) throw new HttpError("You already locked in this ball.", 409);
+  const working: SquadCricketState = { ...st, picks: { ...st.picks, [seat]: n } };
+  const res = resolveSquadBall(working);
+  if (res.result) await settleMatch(tx, m, res.result, res.result === "draw" ? "tie" : "innings complete", res.state);
+  else await tx.update(matches).set({ state: res.state, version: m.version + 1 }).where(eq(matches.id, m.id));
+}
 
 async function cricketAction(tx: Tx, m: Match, seat: Slot, a: Record<string, unknown>) {
   const st = m.state as CricketState;
