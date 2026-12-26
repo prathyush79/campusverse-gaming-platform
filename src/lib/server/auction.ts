@@ -172,7 +172,7 @@ export async function placeAuctionBid(userId: string, codeRaw: string, increment
   });
 }
 
-export async function advanceAuction(userId: string, codeRaw: string) {
+export async function advanceAuction(userId: string, codeRaw: string, forceUnsold = false) {
   return db.transaction(async (tx) => {
     const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, codeRaw.toUpperCase())).for("update");
     if (!room || room.status !== "live") throw new HttpError("Auction is not live.");
@@ -180,9 +180,11 @@ export async function advanceAuction(userId: string, codeRaw: string) {
     const state = room.state as AuctionState;
     const playerId = state.playerIds[state.lotIndex];
     if (!playerId) throw new HttpError("There are no more players.");
-    if (state.endsAt && Date.now() < state.endsAt) throw new HttpError("Wait for the bidding timer to finish.");
+    if (!forceUnsold && state.endsAt && Date.now() < state.endsAt) throw new HttpError("Wait for the bidding timer to finish.");
     const player = AUCTION_PLAYERS.find((p) => p.id === playerId);
-    if (state.currentBidderMemberId && player) {
+    if (forceUnsold) {
+      state.unsoldPlayerIds.push(playerId);
+    } else if (state.currentBidderMemberId && player) {
       const [winner] = await tx.select().from(auctionMembers).where(eq(auctionMembers.id, state.currentBidderMemberId)).for("update");
       if (!winner) throw new HttpError("Winning team could not be found.", 500);
       const squad = winner.squad as SquadPick[];
