@@ -81,6 +81,7 @@ export function RegisterForm() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ verification: string } | null>(null);
+  const [entering, setEntering] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((p) => ({ ...p, [k]: e.target.value }));
 
   if (done) {
@@ -89,13 +90,17 @@ export function RegisterForm() {
         <div className="card-forest space-y-3">
           <p>Your account is ready. You can play immediately; add optional college membership later from your profile settings.</p>
           <button
+            type="button"
             className="btn btn-primary w-full"
+            disabled={entering}
             onClick={() => {
-              router.replace("/");
-              router.refresh();
+              setEntering(true);
+              // Force a full document navigation so the newly-created session
+              // cookie is read by the server before rendering the app.
+              window.location.assign("/");
             }}
           >
-            Enter FIASCO
+            {entering ? "Entering FIASCO…" : "Enter FIASCO"}
           </button>
         </div>
       </Shell>
