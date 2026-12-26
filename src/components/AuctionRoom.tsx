@@ -51,6 +51,7 @@ export function AuctionRoom({ code }: { code: string }) {
   const [playerPoolFilter, setPlayerPoolFilter] = useState("All");
   const [playerPoolSearch, setPlayerPoolSearch] = useState("");
   const [infoTab, setInfoTab] = useState<"activity" | "squads" | "managers" | "my-team">("squads");
+  const [activeAuctionSection, setActiveAuctionSection] = useState<"auction" | "squads" | "activity" | "managers">("auction");
   const [colorBusy, setColorBusy] = useState(false);
   const audioRef = useRef<AudioContext | null>(null);
   const refreshInFlightRef = useRef(false);
@@ -292,7 +293,7 @@ export function AuctionRoom({ code }: { code: string }) {
                   </div>
                 </div>
                 {!isPaused && remaining > 0 && remaining <= 3 && <div key={remaining} className="auction-countdown-stage" aria-live="assertive"><div className="auction-countdown-numbers"><span className={remaining === 3 ? "is-current" : ""}>3</span><span className={remaining === 2 ? "is-current" : ""}>2</span><span className={remaining === 1 ? "is-current" : ""}>1</span></div><p>{remaining === 3 ? "GET READY!" : remaining === 2 ? "GOING TWICE!" : "LAST CALL!"}</p></div>}
-                <div className="relative mt-6 rounded-2xl border border-violet/25 bg-black/25 p-4 sm:p-5">
+                <div className="auction-bid-metrics relative mt-6 rounded-2xl border border-violet/25 bg-black/25 p-4 sm:p-5">
                   <div className="flex items-end justify-between gap-3"><div><p className="eyebrow">CURRENT BID</p><p className="h-display mt-1 text-5xl tabular-nums text-lavender sm:text-6xl">{state.currentBid ? money(state.currentBid, data.settings.budget) : "—"}</p></div><div className="text-right"><p className="text-[10px] font-black uppercase tracking-widest text-muted">Time remaining</p><p className={"h-display mt-1 text-4xl tabular-nums transition-colors " + (remaining <= 5 ? "text-danger animate-pulse" : "text-white")}>{remaining}<span className="text-base">s</span></p></div></div>
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className={"h-full rounded-full transition-[width] duration-300 " + (remaining <= 5 ? "bg-rose-400" : "bg-lavender")} style={{ width: Math.max(0, Math.min(100, remaining * 10)) + "%" }} /></div>
                   {bidMessage && <p role="status" className="mt-3 rounded-lg border border-emerald-300/20 bg-emerald-300/10 px-3 py-2 text-center text-[10px] font-black tracking-widest text-emerald-200 animate-pulse">{bidMessage}</p>}
@@ -368,7 +369,7 @@ export function AuctionRoom({ code }: { code: string }) {
 
 
       {data.status === "live" && <nav className="auction-mobile-nav" aria-label="Auction sections">
-        {([["auction","Auc","Gavel"],["squads","Squads","Users"],["activity","Activity","Activity"],["managers","Board","Trophy"]] as const).map(([tab,label,icon]) => { const Icon = icon === "Gavel" ? Gavel : icon === "Users" ? Users : icon === "Activity" ? Activity : Trophy; const active = tab === "auction" ? false : infoTab === tab; return <button key={tab} type="button" className={active ? "is-active" : ""} onClick={() => { if(tab === "auction") { window.scrollTo({top:0,behavior:"smooth"}); return; } setInfoTab(tab); document.getElementById("auction-league-hub")?.scrollIntoView({behavior:"smooth",block:"start"}); }}><Icon/><span>{label}</span></button>; })}
+        {([["auction","Auc","Gavel"],["squads","Squads","Users"],["activity","Activity","Activity"],["managers","Board","Trophy"]] as const).map(([tab,label,icon]) => { const Icon = icon === "Gavel" ? Gavel : icon === "Users" ? Users : icon === "Activity" ? Activity : Trophy; const active = activeAuctionSection === tab; return <button key={tab} type="button" className={active ? "is-active" : ""} onClick={() => { setActiveAuctionSection(tab); if(tab === "auction") { window.scrollTo({top:0,behavior:"smooth"}); return; } setInfoTab(tab); document.getElementById("auction-league-hub")?.scrollIntoView({behavior:"smooth",block:"start"}); }}><Icon/><span>{label}</span></button>; })}
       </nav>}
       <footer className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[.07] bg-white/[.02] px-4 py-3 text-[10px] text-muted"><span className="flex items-center gap-2"><Clock3 className="h-3.5 w-3.5" /> Server-validated bidding · 10-second auto-close</span><span>Virtual in-game purse only · No cash prizes</span></footer>
     </div>
