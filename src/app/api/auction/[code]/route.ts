@@ -1,5 +1,5 @@
 import { readBody, str, withUser } from "@/lib/server/http";
-import { advanceAuction, getAuctionRoom, joinAuctionRoom, placeAuctionBid, setAuctionTeamColor, startAuction } from "@/lib/server/auction";
+import { advanceAuction, getAuctionRoom, joinAuctionRoom, pauseAuction, placeAuctionBid, resumeAuction, setAuctionTeamColor, startAuction } from "@/lib/server/auction";
 import { createSquadCricketMatch } from "@/lib/server/squad-cricket";
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ code: string }> };
@@ -15,6 +15,8 @@ export async function POST(req: Request, ctx: Context) {
     if (action === "join") return Response.json(await joinAuctionRoom(user, code, str(body.teamName, 24)));
     if (action === "team-color") return Response.json(await setAuctionTeamColor(user.id, code, str(body.color, 16)));
     if (action === "start") return Response.json(await startAuction(user.id, code));
+    if (action === "pause") return Response.json(await pauseAuction(user.id, code));
+    if (action === "resume") return Response.json(await resumeAuction(user.id, code));
     if (action === "bid") return Response.json(await placeAuctionBid(user.id, code, Number(body.increment) || 1));
     if (action === "advance") return Response.json(await advanceAuction(user.id, code));
     if (action === "unsold") return Response.json(await advanceAuction(user.id, code, true));
