@@ -1,5 +1,6 @@
 import { readBody, str, withUser } from "@/lib/server/http";
 import { advanceAuction, getAuctionRoom, joinAuctionRoom, placeAuctionBid, startAuction } from "@/lib/server/auction";
+import { createSquadCricketMatch } from "@/lib/server/squad-cricket";
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ code: string }> };
 export async function GET(_req: Request, ctx: Context) {
@@ -15,6 +16,7 @@ export async function POST(req: Request, ctx: Context) {
     if (action === "start") return Response.json(await startAuction(user.id, code));
     if (action === "bid") return Response.json(await placeAuctionBid(user.id, code));
     if (action === "advance") return Response.json(await advanceAuction(user.id, code));
+    if (action === "play") return Response.json(await createSquadCricketMatch(user.id, code, str(body.opponentMemberId, 64), body.overs));
     return Response.json({ error: "Unknown auction action." }, { status: 400 });
   });
 }
