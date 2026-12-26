@@ -1,44 +1,185 @@
 "use client";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Clock3, Gavel, ShieldCheck, Users } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, ArrowUpRight, BadgeCheck, Clock3, Crown, Gavel, Medal, ShieldCheck, Sparkles, Trophy, Users, Wallet, Zap } from "lucide-react";
+
 type Player = { id: string; name: string; country: string; role: string; basePrice: number };
-type Member = { id: string; userId: string; displayName: string; teamName: string; budgetRemaining: number; squad: {playerId:string;price:number}[] };
-type RoomData = { code:string;name:string;status:string;hostId:string;isHost:boolean;settings:{budget:number;squadSize:number;increment:number;timerSeconds:number};state:{lotIndex:number;currentBid:number;currentBidderMemberId:string|null;endsAt:number|null;playerIds:string[];soldPlayerIds:string[];unsoldPlayerIds:string[]};currentPlayer:Player|null;members:Member[];myMemberId:string;bids:{amount:number;playerId:string;teamName:string;createdAt:string}[];players:Player[] };
-async function call(url:string,init?:RequestInit){const r=await fetch(url,{cache:"no-store",...init,headers:{"Content-Type":"application/json",...init?.headers}});const d=await r.json();if(!r.ok)throw new Error(d.error||"Request failed.");return d;}
-export function AuctionRoom({code}:{code:string}){
- const router=useRouter();
- const [overs,setOvers]=useState(2);
- const [data,setData]=useState<RoomData|null>(null);const [error,setError]=useState("");const [busy,setBusy]=useState(false);const [now,setNow]=useState(Date.now());
- const refresh=useCallback(async()=>{try{setData(await call(`/api/auction/${code}`));setError("");}catch(e){setError(e instanceof Error?e.message:"Could not load auction.");}},[code]);
- useEffect(()=>{refresh();const poll=setInterval(refresh,2000);const clock=setInterval(()=>setNow(Date.now()),500);return()=>{clearInterval(poll);clearInterval(clock);};},[refresh]);
- async function action(action:string){setBusy(true);setError("");try{await call(`/api/auction/${code}`,{method:"POST",body:JSON.stringify({action})});await refresh();}catch(e){setError(e instanceof Error?e.message:"Action failed.");}finally{setBusy(false);}}
- async function playSquad(opponentMemberId:string){setBusy(true);setError("");try{const result=await call(`/api/auction/${code}`,{method:"POST",body:JSON.stringify({action:"play",opponentMemberId,overs})});router.push(`/match/${result.matchId}`);}catch(e){setError(e instanceof Error?e.message:"Could not start match.");}finally{setBusy(false);}}
- if(error&&!data)return <div className="space-y-4"><Link href="/auction" className="btn btn-ghost btn-sm"><ArrowLeft className="h-4 w-4"/> Auctions</Link><p className="notice notice-danger">{error}</p></div>;
- if(!data)return <div className="card animate-pulse">Loading private auction…</div>;
- const state=data.state;const player=data.currentPlayer;const remaining=state.endsAt?Math.max(0,Math.ceil((state.endsAt-now)/1000)):0;const leader=data.members.find(m=>m.id===state.currentBidderMemberId);const mine=data.members.find(m=>m.id===data.myMemberId);const nextBid=state.currentBid===0?(player?.basePrice??10):state.currentBid+(data.settings.increment??5);
- return <div className="rise space-y-5 pb-8">
-  <div className="flex items-center justify-between gap-3"><Link href="/auction" className="btn btn-ghost btn-sm"><ArrowLeft className="h-4 w-4"/> Auctions</Link><span className="chip">PRIVATE ROOM · {code}</span></div>
-  <header className="glass-hero !p-5"><p className="eyebrow">FIASCO AUCTION ROOM</p><h1 className="h-display mt-2 text-3xl sm:text-4xl">{data.name}</h1><div className="mt-4 flex flex-wrap items-center gap-2"><span className="chip">{data.status.toUpperCase()}</span><span className="chip">{data.members.length}/8 TEAMS</span><button className="chip" onClick={()=>navigator.clipboard?.writeText(code)}>COPY ROOM CODE</button></div></header>
-  {error&&<p className="notice notice-danger">{error}</p>}
-  {data.status==="waiting"? <section className="card space-y-4"><div className="flex items-center gap-2"><Users className="h-5 w-5 text-lavender"/><h2 className="font-black">Team managers</h2></div><div className="space-y-2">{data.members.map(m=><div key={m.id} className="flex items-center justify-between rounded-xl bg-panel-2 px-3 py-3"><div><p className="font-bold">{m.teamName}</p><p className="text-xs text-muted">{m.displayName}{m.userId===data.hostId?" · HOST":""}</p></div><span className="text-sm font-black text-lavender">{m.budgetRemaining} cr</span></div>)}</div><p className="text-sm text-muted">Share room code <b className="text-white">{code}</b> with friends. At least two managers are needed to start.</p>{data.isHost&&<button className="btn btn-primary w-full" disabled={busy||data.members.length<2} onClick={()=>action("start")}>Start player auction <Gavel className="h-4 w-4"/></button>}</section>
-  :data.status==="completed"?<section className="space-y-4"><div className="card text-center"><p className="eyebrow">AUCTION COMPLETE</p><h2 className="h-display mt-2 text-3xl">Squads locked.</h2><p className="mt-2 text-sm text-muted">Your auction teams are now playable. Challenge another manager in full-squad hand cricket.</p><div className="mt-4"><p className="label">MATCH LENGTH</p><div className="seg justify-center" role="group" aria-label="Choose match overs">{[1,2,3,5].map(o=><button type="button" key={o} data-on={overs===o} aria-pressed={overs===o} onClick={()=>setOvers(o)}>{o}</button>)}</div></div></div>{data.members.map(m=><div key={m.id} className="card space-y-3"><div className="flex items-center justify-between gap-2"><div><b>{m.teamName}</b><p className="text-xs text-muted">{m.displayName}{m.userId===data.hostId?" · HOST":""}</p></div><b className="text-lavender">{m.budgetRemaining} cr left</b></div><div className="grid grid-cols-1 gap-1 sm:grid-cols-2">{m.squad.map((s,i)=><div key={s.playerId} className="flex items-center gap-2 rounded-lg bg-panel-2 px-2 py-1.5 text-xs"><span className="text-muted">{i+1}.</span><span className="font-semibold">{data.players.find(p=>p.id===s.playerId)?.name??"Player"}</span></div>)}</div>{m.id!==data.myMemberId&&<button className="btn btn-primary w-full" disabled={busy||mine?.squad.length!==11||m.squad.length!==11} onClick={()=>playSquad(m.id)}>Challenge {m.teamName} <Gavel className="h-4 w-4"/></button>}{m.id===data.myMemberId&&<span className="chip w-fit">YOUR TEAM</span>}</div>)}</section>
-  :<section className="grid gap-4 lg:grid-cols-[1.3fr_.7fr]">
-   <div className="space-y-4">
-    <div className="card-spotlight space-y-4"><div className="flex items-center justify-between"><span className="eyebrow">LOT {state.lotIndex+1} / {state.playerIds.length}</span><span className="chip"><span className="pulse-dot">●</span> LIVE BIDDING</span></div>
-     {player?<><div><p className="text-xs font-bold uppercase tracking-widest text-muted">{player.country} · {player.role}</p><h2 className="h-display mt-2 text-4xl sm:text-5xl">{player.name}</h2><p className="mt-2 text-sm text-muted">Base price: {player.basePrice} credits</p></div>
-      <div className="rounded-2xl border border-violet/25 bg-black/20 p-4"><div className="flex items-end justify-between gap-3"><div><p className="eyebrow">CURRENT BID</p><p className="h-display mt-1 text-4xl text-lavender">{state.currentBid||"—"} <span className="text-sm">CR</span></p></div><div className="text-right"><p className="text-xs text-muted">TIME LEFT</p><p className={`h-display text-3xl ${remaining<=5?"text-danger":"text-white"}`}>{remaining}s</p></div></div><p className="mt-3 text-sm text-muted">{leader? `Highest bid: ${leader.teamName}`:"Waiting for the opening bid"}</p></div>
-      <button className="btn btn-primary w-full !min-h-14 text-base" disabled={busy||remaining===0||!mine||mine.squad.length>=data.settings.squadSize||mine.budgetRemaining<nextBid||leader?.id===data.myMemberId} onClick={()=>action("bid")}>Bid {nextBid} credits <Gavel className="h-4 w-4"/></button>
-      {data.isHost&&<button className="btn btn-ghost w-full" disabled={busy||remaining>0} onClick={()=>action("advance")}>Close lot & next player</button>}
-     </>:<p className="text-sm text-muted">No player currently available.</p>}
+type SquadPick = { playerId: string; price: number };
+type Member = { id: string; userId: string; displayName: string; teamName: string; budgetRemaining: number; squad: SquadPick[] };
+type RoomData = {
+  code: string; name: string; status: string; hostId: string; isHost: boolean;
+  settings: { budget: number; squadSize: number; increment: number; timerSeconds: number };
+  state: { lotIndex: number; currentBid: number; currentBidderMemberId: string | null; endsAt: number | null; playerIds: string[]; soldPlayerIds: string[]; unsoldPlayerIds: string[] };
+  currentPlayer: Player | null; members: Member[]; myMemberId: string;
+  bids: { amount: number; playerId: string; teamName: string; createdAt: string }[]; players: Player[];
+};
+
+async function call(url: string, init?: RequestInit) {
+  const response = await fetch(url, { cache: "no-store", ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Request failed.");
+  return data;
+}
+
+function roleCount(member: Member, players: Player[], role: string) {
+  return member.squad.filter((pick) => (players.find((player) => player.id === pick.playerId)?.role || "").toLowerCase().includes(role)).length;
+}
+
+export function AuctionRoom({ code }: { code: string }) {
+  const router = useRouter();
+  const [overs, setOvers] = useState(2);
+  const [data, setData] = useState<RoomData | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const refresh = useCallback(async () => {
+    try { setData(await call("/api/auction/" + code)); setError(""); }
+    catch (e) { setError(e instanceof Error ? e.message : "Could not load auction."); }
+  }, [code]);
+
+  useEffect(() => {
+    refresh();
+    const poll = setInterval(refresh, 1800);
+    const clock = setInterval(() => setNow(Date.now()), 250);
+    return () => { clearInterval(poll); clearInterval(clock); };
+  }, [refresh]);
+
+  async function action(actionName: string) {
+    setBusy(true); setError("");
+    try { await call("/api/auction/" + code, { method: "POST", body: JSON.stringify({ action: actionName }) }); await refresh(); }
+    catch (e) { setError(e instanceof Error ? e.message : "Action failed."); }
+    finally { setBusy(false); }
+  }
+
+  async function playSquad(opponentMemberId: string) {
+    setBusy(true); setError("");
+    try {
+      const result = await call("/api/auction/" + code, { method: "POST", body: JSON.stringify({ action: "play", opponentMemberId, overs }) });
+      router.push("/match/" + result.matchId);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not start match."); }
+    finally { setBusy(false); }
+  }
+
+  if (error && !data) return <div className="space-y-4"><Link href="/auction" className="btn btn-ghost btn-sm"><ArrowLeft className="h-4 w-4" /> Auctions</Link><p className="notice notice-danger">{error}</p></div>;
+  if (!data) return <div className="card animate-pulse">Preparing the auction arena…</div>;
+
+  const state = data.state;
+  const player = data.currentPlayer;
+  const remaining = state.endsAt ? Math.max(0, Math.ceil((state.endsAt - now) / 1000)) : 0;
+  const leader = data.members.find((member) => member.id === state.currentBidderMemberId);
+  const mine = data.members.find((member) => member.id === data.myMemberId);
+  const nextBid = state.currentBid === 0 ? (player?.basePrice ?? 10) : state.currentBid + (data.settings.increment ?? 5);
+  const soldCount = state.soldPlayerIds?.length ?? 0;
+  const totalLots = state.playerIds?.length ?? data.players.length;
+  const progress = totalLots ? Math.min(100, (state.lotIndex / totalLots) * 100) : 0;
+  const sortedMembers = useMemo(() => [...data.members].sort((a, b) => b.squad.length - a.squad.length || b.budgetRemaining - a.budgetRemaining), [data.members]);
+
+  return (
+    <div className="rise mx-auto max-w-6xl space-y-5 pb-10">
+      <div className="flex items-center justify-between gap-3">
+        <Link href="/auction" className="btn btn-ghost btn-sm"><ArrowLeft className="h-4 w-4" /> Leagues</Link>
+        <span className="chip"><ShieldCheck className="h-3.5 w-3.5 text-lavender" /> PRIVATE ROOM · {code}</span>
+      </div>
+
+      <header className="glass-hero !overflow-hidden !p-5 sm:!p-7">
+        <div className="hero-orb hero-orb-one" /><div className="hero-orb hero-orb-two" /><div className="hero-grid" />
+        <div className="relative flex flex-wrap items-end justify-between gap-5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2"><span className="chip !border-violet/40 !text-lavender"><Sparkles className="h-3.5 w-3.5" /> FIASCO LIVE AUCTION</span><span className="chip">{data.status.toUpperCase()}</span></div>
+            <p className="eyebrow mt-5">THE PRIVATE CRICKET LEAGUE</p>
+            <h1 className="h-display mt-2 text-3xl sm:text-5xl">{data.name}</h1>
+            <p className="mt-3 max-w-xl text-sm text-white/60">Scout smart. Bid bold. Build a squad worth remembering.</p>
+          </div>
+          <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-black/20 p-3">
+            <div className="grid h-10 w-10 place-items-center rounded-xl bg-violet/20 text-lavender"><Users className="h-5 w-5" /></div>
+            <div><p className="text-2xl font-black leading-none">{data.members.length}<span className="text-sm text-white/40">/8</span></p><p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-muted">Managers</p></div>
+            <button className="ml-2 rounded-lg border border-white/10 px-3 py-2 text-[10px] font-black tracking-wider text-lavender hover:bg-white/5" onClick={() => navigator.clipboard?.writeText(code)}>COPY CODE</button>
+          </div>
+        </div>
+        {data.status === "live" && <div className="relative mt-6"><div className="mb-2 flex justify-between text-[10px] font-black uppercase tracking-widest text-white/50"><span>Auction progress</span><span>{state.lotIndex} / {totalLots} lots · {soldCount} sold</span></div><div className="h-1.5 overflow-hidden rounded-full bg-black/30"><div className="progress-violet h-full rounded-full transition-all duration-500" style={{ width: progress + "%" }} /></div></div>}
+      </header>
+
+      {error && <p className="notice notice-danger" role="alert">{error}</p>}
+
+      {data.status === "waiting" ? (
+        <section className="grid gap-4 lg:grid-cols-[1fr_.8fr]">
+          <div className="card-spotlight space-y-5">
+            <div><p className="eyebrow">PRE-MATCH LOBBY</p><h2 className="h-display mt-2 text-3xl">Managers, assemble.</h2><p className="mt-2 text-sm text-muted">Share the room code. Once everyone is in, the host can launch the player auction.</p></div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{data.members.map((member, index) => <div key={member.id} className="rounded-2xl border border-violet/20 bg-black/15 p-3"><div className="flex items-center justify-between"><span className="grid h-9 w-9 place-items-center rounded-xl bg-violet/15 text-sm font-black text-lavender">{member.teamName.slice(0, 1).toUpperCase()}</span>{member.userId === data.hostId && <Crown className="h-4 w-4 text-amber-300" />}</div><p className="mt-3 truncate text-sm font-black">{member.teamName}</p><p className="mt-1 truncate text-xs text-muted">{member.displayName}{member.userId === data.hostId ? " · HOST" : ""}</p><p className="mt-3 text-xs font-bold text-lavender">{member.budgetRemaining} credits</p></div>)}</div>
+            {data.isHost && <button className="btn btn-primary w-full !min-h-14" disabled={busy || data.members.length < 2} onClick={() => action("start")}>Launch the auction <Gavel className="h-4 w-4" /></button>}
+            {!data.isHost && <p className="rounded-xl border border-white/10 bg-white/[.03] p-3 text-sm text-muted">You’re in. Waiting for the host to start the auction.</p>}
+          </div>
+          <div className="card flex flex-col justify-between gap-5">
+            <div><div className="flex items-center gap-2"><Trophy className="h-5 w-5 text-lavender" /><p className="font-black">League rules</p></div><div className="mt-4 space-y-3">{[["Starting purse", "1,000 credits"], ["Squad target", "11 players"], ["Managers", "2–8 teams"], ["Bid increase", "5 credits"], ["Bid timer", "15 seconds"]].map(([label, value]) => <div key={label} className="flex justify-between gap-3 border-b border-white/[.06] pb-2 text-sm"><span className="text-muted">{label}</span><b>{value}</b></div>)}</div></div>
+            <p className="text-xs leading-5 text-muted">Credits are virtual and only used inside FIASCO. No deposits, entry fees or cash prizes.</p>
+          </div>
+        </section>
+      ) : data.status === "completed" ? (
+        <section className="space-y-5">
+          <div className="card-spotlight overflow-hidden text-center">
+            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-violet/20 text-lavender"><Trophy className="h-7 w-7" /></div>
+            <p className="eyebrow mt-4">THE HAMMER HAS FALLEN</p><h2 className="h-display mt-2 text-4xl sm:text-5xl">Squads locked.</h2>
+            <p className="mx-auto mt-3 max-w-lg text-sm text-muted">The auction is complete. Check the final team builds, compare your rivals and take your XI into Full Squad hand cricket.</p>
+            <div className="mx-auto mt-5 max-w-xs"><p className="label">MATCH LENGTH</p><div className="seg">{[1, 2, 3, 5].map((value) => <button type="button" key={value} data-on={overs === value} aria-pressed={overs === value} onClick={() => setOvers(value)}>{value} ov</button>)}</div></div>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">{sortedMembers.map((member, index) => {
+            const totalSpent = member.squad.reduce((sum, pick) => sum + pick.price, 0);
+            const isMine = member.id === data.myMemberId;
+            return <article key={member.id} className={"card space-y-4 " + (isMine ? "!border-violet/50" : "")}>
+              <div className="flex items-start justify-between gap-3"><div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-xl bg-violet/15 text-lg font-black text-lavender">{index === 0 ? <Crown className="h-5 w-5" /> : member.teamName.slice(0, 1).toUpperCase()}</div><div><p className="font-black">{member.teamName}</p><p className="text-xs text-muted">{member.displayName}{isMine ? " · YOUR TEAM" : ""}</p></div></div><span className="chip">{member.squad.length}/11</span></div>
+              <div className="grid grid-cols-3 gap-2"><div className="rounded-xl bg-black/20 p-2"><p className="text-[10px] uppercase text-muted">Spent</p><b className="text-sm">{totalSpent}</b></div><div className="rounded-xl bg-black/20 p-2"><p className="text-[10px] uppercase text-muted">Purse left</p><b className="text-sm text-lavender">{member.budgetRemaining}</b></div><div className="rounded-xl bg-black/20 p-2"><p className="text-[10px] uppercase text-muted">Avg. price</p><b className="text-sm">{member.squad.length ? Math.round(totalSpent / member.squad.length) : 0}</b></div></div>
+              <div className="grid grid-cols-4 gap-2">{member.squad.map((pick, slot) => { const picked = data.players.find((item) => item.id === pick.playerId); return <div key={pick.playerId} className="min-w-0 rounded-xl border border-white/[.07] bg-black/15 p-2"><p className="text-[9px] font-black text-lavender">#{slot + 1}</p><p className="mt-1 truncate text-[10px] font-bold">{picked?.name ?? "Player"}</p><p className="mt-1 text-[9px] text-muted">{pick.price} cr</p></div>; })}</div>
+              <div className="flex flex-wrap gap-2 text-[10px] text-muted"><span>BAT {roleCount(member, data.players, "bat")}</span><span>·</span><span>BOWL {roleCount(member, data.players, "bowl")}</span><span>·</span><span>ALL-ROUND {roleCount(member, data.players, "all")}</span><span>·</span><span>WK {roleCount(member, data.players, "wicket")}</span></div>
+              {isMine ? <span className="chip w-fit"><BadgeCheck className="h-3.5 w-3.5" /> YOUR FRANCHISE</span> : <button className="btn btn-primary w-full" disabled={busy || mine?.squad.length !== 11 || member.squad.length !== 11} onClick={() => playSquad(member.id)}>Challenge {member.teamName} <ArrowUpRight className="h-4 w-4" /></button>}
+            </article>;
+          })}</div>
+        </section>
+      ) : (
+        <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,.8fr)]">
+          <div className="space-y-4">
+            <div className="card-spotlight relative overflow-hidden !p-4 sm:!p-6">
+              <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-violet/15 blur-3xl" />
+              <div className="relative flex flex-wrap items-center justify-between gap-2"><span className="chip !border-violet/40 !text-lavender"><span className="pulse-dot">●</span> LIVE LOT {state.lotIndex + 1}</span><span className="text-[10px] font-black uppercase tracking-[.2em] text-white/40">PLAYER AUCTION</span></div>
+              {player ? <>
+                <div className="relative mt-5 grid gap-4 sm:grid-cols-[minmax(0,1fr)_170px] sm:items-end">
+                  <div><p className="eyebrow">{player.country} · {player.role}</p><h2 className="h-display mt-3 text-4xl leading-[.98] sm:text-5xl">{player.name}</h2><div className="mt-4 flex flex-wrap gap-2"><span className="chip">BASE {player.basePrice} CR</span><span className="chip">{player.role.toUpperCase()}</span></div></div>
+                  <div className="relative grid aspect-square place-items-center overflow-hidden rounded-2xl border border-violet/30 bg-gradient-to-br from-violet/30 via-[#211738] to-black/60"><div className="absolute inset-0 opacity-30" style={{ backgroundImage: "linear-gradient(135deg, transparent 48%, rgba(255,255,255,.16) 49%, transparent 50%)" }} /><span className="h-display text-7xl text-white/15">{player.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</span><span className="absolute bottom-3 left-3 right-3 text-center text-[9px] font-black tracking-[.22em] text-lavender">FIASCO PLAYER CARD</span></div>
+                </div>
+                <div className="relative mt-6 rounded-2xl border border-violet/25 bg-black/25 p-4 sm:p-5">
+                  <div className="flex items-end justify-between gap-3"><div><p className="eyebrow">CURRENT BID</p><p className="h-display mt-1 text-5xl tabular-nums text-lavender sm:text-6xl">{state.currentBid || "—"}<span className="ml-2 text-sm tracking-widest">CR</span></p></div><div className="text-right"><p className="text-[10px] font-black uppercase tracking-widest text-muted">Time remaining</p><p className={"h-display mt-1 text-4xl tabular-nums " + (remaining <= 5 ? "text-danger" : "text-white")}>{remaining}<span className="text-base">s</span></p></div></div>
+                  <div className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-white/[.04] px-3 py-2"><div className="flex items-center gap-2"><Crown className="h-4 w-4 text-amber-300" /><div><p className="text-[9px] font-bold uppercase tracking-widest text-muted">Highest bidder</p><p className="text-sm font-black">{leader?.teamName ?? "Opening bid awaits"}</p></div></div>{leader && <span className="chip">LEADING</span>}</div>
+                </div>
+                <button className="btn btn-primary relative mt-4 w-full !min-h-16 text-lg" disabled={busy || remaining === 0 || !mine || mine.squad.length >= data.settings.squadSize || mine.budgetRemaining < nextBid || leader?.id === data.myMemberId} onClick={() => action("bid")}><Gavel className="h-5 w-5" /> {leader?.id === data.myMemberId ? "You hold the top bid" : "BID " + nextBid + " CREDITS"} <Zap className="h-4 w-4" /></button>
+                <p className="mt-2 text-center text-[10px] text-muted">{mine?.budgetRemaining ?? 0} credits available · {mine?.squad.length ?? 0}/{data.settings.squadSize} signed</p>
+                {data.isHost && <button className="btn btn-ghost mt-3 w-full" disabled={busy || remaining > 0} onClick={() => action("advance")}>Close lot & reveal result <ArrowUpRight className="h-4 w-4" /></button>}
+              </> : <p className="py-12 text-center text-sm text-muted">Waiting for the next player lot…</p>}
+            </div>
+
+            <div className="card">
+              <div className="flex items-center justify-between"><div><p className="eyebrow">BID HISTORY</p><h3 className="h-display mt-1 text-xl">The bidding war</h3></div><span className="chip">{data.bids.length} bids</span></div>
+              <div className="mt-4 space-y-2">{data.bids.slice(0, 6).map((bid, index) => <div key={index} className="flex items-center justify-between gap-3 rounded-xl bg-white/[.035] px-3 py-2"><div className="flex min-w-0 items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-violet/15 text-xs font-black text-lavender">{index + 1}</span><div className="min-w-0"><p className="truncate text-sm font-bold">{bid.teamName}</p><p className="text-[10px] text-muted">{bid.playerId === player?.id ? "Current lot" : "Previous lot"}</p></div></div><b className="shrink-0 text-sm text-lavender">{bid.amount} cr</b></div>)}{data.bids.length === 0 && <p className="py-5 text-center text-sm text-muted">The first bid is waiting to happen.</p>}</div>
+            </div>
+          </div>
+
+          <aside className="space-y-4 lg:sticky lg:top-4">
+            <div className="card">
+              <div className="flex items-center justify-between"><div><p className="eyebrow">THE FRANCHISES</p><h3 className="h-display mt-1 text-xl">Manager leaderboard</h3></div><Medal className="h-5 w-5 text-lavender" /></div>
+              <div className="mt-4 space-y-3">{sortedMembers.map((member, index) => <div key={member.id} className={"rounded-xl border p-3 " + (member.id === data.myMemberId ? "border-violet/40 bg-violet/10" : "border-white/[.06] bg-white/[.025]")}><div className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-black/20 text-xs font-black text-lavender">{index + 1}</span><div className="min-w-0"><p className="truncate text-sm font-black">{member.teamName}</p><p className="text-[10px] text-muted">{member.id === data.myMemberId ? "YOUR TEAM" : member.displayName}</p></div></div><b className="shrink-0 text-sm text-lavender">{member.budgetRemaining} cr</b></div><div className="mt-3 flex items-center justify-between text-[10px] text-muted"><span>{member.squad.length}/{data.settings.squadSize} players</span><span>{Math.round((member.budgetRemaining / data.settings.budget) * 100)}% purse left</span></div><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/30"><div className="progress-violet h-full rounded-full transition-all" style={{ width: Math.max(0, Math.min(100, member.budgetRemaining / data.settings.budget * 100)) + "%" }} /></div></div>)}</div>
+            </div>
+            <div className="card">
+              <div className="flex items-center gap-2"><Wallet className="h-4 w-4 text-lavender" /><h3 className="font-black">Your squad strategy</h3></div>
+              <p className="mt-1 text-xs text-muted">{mine?.teamName} · {mine?.budgetRemaining} credits remaining</p>
+              <div className="mt-4 grid grid-cols-2 gap-2">{[["BATTERS", "bat"], ["BOWLERS", "bowl"], ["ALL-ROUNDERS", "all"], ["KEEPERS", "wicket"]].map(([label, role]) => <div key={role} className="rounded-xl bg-black/20 p-3"><p className="text-[9px] font-black tracking-widest text-muted">{label}</p><p className="h-display mt-1 text-2xl text-lavender">{mine ? roleCount(mine, data.players, role) : 0}</p></div>)}</div>
+              <div className="mt-4 flex items-center justify-between text-xs"><span className="text-muted">Squad completion</span><b>{mine?.squad.length ?? 0}/{data.settings.squadSize}</b></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-black/30"><div className="progress-violet h-full rounded-full transition-all" style={{ width: Math.min(100, ((mine?.squad.length ?? 0) / data.settings.squadSize) * 100) + "%" }} /></div>
+              <div className="mt-4 space-y-2">{mine?.squad.slice(-4).reverse().map((pick) => <div key={pick.playerId} className="flex justify-between gap-2 text-xs"><span className="truncate">{data.players.find((item) => item.id === pick.playerId)?.name ?? "Player"}</span><b className="text-lavender">{pick.price} cr</b></div>)}{!mine?.squad.length && <p className="text-xs text-muted">Your first signing will appear here.</p>}</div>
+            </div>
+          </aside>
+        </section>
+      )}
+
+      <footer className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[.07] bg-white/[.02] px-4 py-3 text-[10px] text-muted"><span className="flex items-center gap-2"><Clock3 className="h-3.5 w-3.5" /> Server-validated bidding · 15-second timer</span><span>Virtual credits only · No cash prizes</span></footer>
     </div>
-    <div className="card"><h3 className="font-black">Recent bids</h3><div className="mt-3 space-y-2">{data.bids.slice(0,6).map((b,i)=><div key={i} className="flex justify-between text-sm"><span className="text-muted">{b.teamName}</span><b>{b.amount} cr</b></div>)}{data.bids.length===0&&<p className="text-sm text-muted">No bids yet.</p>}</div></div>
-   </div>
-   <div className="space-y-4"><div className="card"><div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5 text-lavender"/><h3 className="font-black">Team purses</h3></div><div className="mt-3 space-y-3">{data.members.map(m=><div key={m.id}><div className="flex justify-between gap-2 text-sm"><span className="truncate font-bold">{m.teamName}</span><b className="text-lavender">{m.budgetRemaining} cr</b></div><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-panel-2"><div className="h-full rounded-full bg-violet" style={{width:`${Math.max(0,m.budgetRemaining/data.settings.budget*100)}%`}}/></div><p className="mt-1 text-[11px] text-muted">{m.squad.length}/{data.settings.squadSize} players</p></div>)}</div></div>
-    <div className="card"><h3 className="font-black">Your squad</h3><p className="mt-1 text-xs text-muted">{mine?.teamName} · {mine?.budgetRemaining} credits remaining</p><div className="mt-3 space-y-2">{mine?.squad.map(s=><div key={s.playerId} className="flex justify-between gap-2 text-sm"><span>{data.players.find(p=>p.id===s.playerId)?.name}</span><b>{s.price}</b></div>)}{!mine?.squad.length&&<p className="text-sm text-muted">Your team is waiting for its first signing.</p>}</div></div>
-   </div>
-  </section>}
-  <p className="flex items-center gap-2 text-xs text-muted"><Clock3 className="h-3.5 w-3.5"/> Bids are server-validated. Each valid bid resets the 15-second timer. Virtual credits only.</p>
- </div>;
+  );
 }
