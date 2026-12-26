@@ -236,7 +236,7 @@ export function AuctionRoom({ code }: { code: string }) {
           })}</div>
         </section>
       ) : (
-        <section className="grid items-start grid-cols-[minmax(0,1.55fr)_minmax(112px,.8fr)] gap-2 sm:gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,.8fr)]">
+        <section className="space-y-4">
           <div className="space-y-4">
             <div className="card-spotlight relative overflow-hidden !p-4 sm:!p-6">
               <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-violet/15 blur-3xl" />
