@@ -57,7 +57,7 @@ export function AuctionHome() {
   }
 
   return (
-    <div className="rise mx-auto max-w-5xl space-y-6 pb-10">
+    <div className="auction-theme rise mx-auto max-w-5xl space-y-6 pb-10">
       <header className="glass-hero !overflow-hidden !p-5 sm:!p-8">
         <div className="hero-orb hero-orb-one" />
         <div className="hero-orb hero-orb-two" />
@@ -70,9 +70,9 @@ export function AuctionHome() {
             <div>
               <p className="eyebrow">THE FRIENDS LEAGUE STARTS HERE</p>
               <h1 className="h-display mt-3 text-4xl leading-[.98] sm:text-6xl">BUILD YOUR XI.<br /><span className="text-lavender">RULE THE ROOM.</span></h1>
-              <p className="mt-4 max-w-lg text-sm leading-6 text-white/65 sm:text-base">Pick your players, outbid your friends with virtual credits, then take your squad straight into hand cricket.</p>
+              <p className="mt-4 max-w-lg text-sm leading-6 text-white/65 sm:text-base">Pick your players, outbid your friends with a ₹120 crore virtual purse, then take your squad straight into hand cricket.</p>
               <div className="mt-6 flex flex-wrap gap-2">
-                <span className="chip"><Users className="h-3.5 w-3.5" /> 2–8 MANAGERS</span>
+                <span className="chip"><Users className="h-3.5 w-3.5" /> ₹120CR PURSE</span>
                 <span className="chip"><Trophy className="h-3.5 w-3.5" /> 11-PLAYER SQUADS</span>
                 <span className="chip"><ShieldCheck className="h-3.5 w-3.5" /> PRIVATE ROOMS</span>
               </div>
