@@ -199,7 +199,7 @@ export function AuctionRoom({ code }: { code: string }) {
         </div>
       </div>
 
-      <header className="glass-hero auction-league-strip !overflow-hidden !p-4 sm:!p-5">
+      {data.status !== "live" && <header className="glass-hero auction-league-strip !overflow-hidden !p-4 sm:!p-5">
         <div className="hero-orb hero-orb-one" /><div className="hero-orb hero-orb-two" /><div className="hero-grid" />
         <div className="relative flex flex-wrap items-end justify-between gap-5">
           <div className="min-w-0">
@@ -212,7 +212,7 @@ export function AuctionRoom({ code }: { code: string }) {
           </div>
         </div>
         {data.status === "live" && <div className="relative mt-6"><div className="mb-2 flex justify-between text-[10px] font-black uppercase tracking-widest text-white/50"><span>Auction progress</span><span>{state.lotIndex} / {totalLots} lots · {soldCount} sold</span></div><div className="h-1.5 overflow-hidden rounded-full bg-black/30"><div className="progress-violet h-full rounded-full transition-all duration-500" style={{ width: progress + "%" }} /></div></div>}
-      </header>
+      </header>}
 
       {error && <p className="notice notice-danger" role="alert">{error}</p>}
 
@@ -277,11 +277,21 @@ export function AuctionRoom({ code }: { code: string }) {
               {isPaused && <div role="status" className="relative mt-4 flex items-center gap-3 rounded-xl border border-amber-300/30 bg-amber-300/10 px-4 py-3"><span className="h-2.5 w-2.5 rounded-full bg-amber-300" /><div><p className="text-xs font-black tracking-[.18em] text-amber-200">AUCTION PAUSED</p><p className="mt-0.5 text-[11px] text-white/65">Bidding is temporarily disabled · {remaining}s preserved</p></div></div>}
               {data.isHost && <button type="button" className={"relative mt-3 w-full rounded-xl border px-4 py-3 text-sm font-black transition " + (isPaused ? "border-emerald-300/30 bg-emerald-300/10 text-emerald-200" : "border-amber-300/25 bg-amber-300/10 text-amber-100")} disabled={busy} onClick={() => void action(isPaused ? "resume" : "pause")}>{busy ? "PLEASE WAIT…" : isPaused ? "▶  RESUME AUCTION" : "Ⅱ  PAUSE AUCTION"}</button>}
               {player ? <>
-                <div className="relative mt-5 grid gap-4 sm:grid-cols-[minmax(0,1fr)_170px] sm:items-end">
-                  <div><p className="eyebrow">{player.country} · {player.role}</p><h2 className="h-display mt-3 text-4xl leading-[.98] sm:text-5xl">{player.name}</h2><div className="mt-4 flex flex-wrap gap-2"><span className="chip">BASE {money(player.basePrice, data.settings.budget)}</span><span className="chip">{player.role.toUpperCase()}</span></div></div>
-                  <div className="relative grid aspect-square place-items-center overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#34465a] via-[#1d2938] to-[#101722]"><span className="h-display text-7xl text-white/20">{player.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</span><img src={`/api/auction/player-image?playerId=${encodeURIComponent(player.id)}`} alt={player.name} className="absolute inset-0 h-full w-full object-cover object-top" loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} /><span className="absolute bottom-3 left-3 right-3 text-center text-[9px] font-black tracking-[.22em] text-white/80 drop-shadow">FIASCO PLAYER CARD</span></div>
+                <div className="auction-player-spotlight">
+                  <div className="auction-player-portrait">
+                    <span className="auction-player-initials">{player.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</span>
+                    <img src={`/api/auction/player-image?playerId=${encodeURIComponent(player.id)}`} alt={player.name} loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} />
+                    <span className="auction-player-portrait-glow" />
+                  </div>
+                  <div className="auction-player-copy">
+                    <span className="auction-role-tag">{player.role.toUpperCase()}</span>
+                    <p className="auction-player-first">{player.name.split(" ").slice(0,-1).join(" ") || player.name}</p>
+                    <h2 className="auction-player-last">{player.name.split(" ").slice(-1)[0]}</h2>
+                    <p className="auction-player-country"><span aria-hidden="true">{player.country === "India" ? "🇮🇳" : player.country === "Australia" ? "🇦🇺" : player.country === "England" ? "🏴" : player.country === "New Zealand" ? "🇳🇿" : player.country === "South Africa" ? "🇿🇦" : player.country === "Pakistan" ? "🇵🇰" : player.country === "Bangladesh" ? "🇧🇩" : player.country === "Afghanistan" ? "🇦🇫" : "🏏"}</span>{player.country}</p>
+                    <span className="auction-base-price">BASE · {money(player.basePrice, data.settings.budget)}</span>
+                  </div>
                 </div>
-                {!isPaused && remaining > 0 && remaining <= 3 && <div key={remaining} className="auction-countdown-overlay" aria-live="assertive"><span>{remaining}</span><small>{remaining === 3 ? "GOING ONCE" : remaining === 2 ? "GOING TWICE" : "LAST CALL"}</small></div>}
+                {!isPaused && remaining > 0 && remaining <= 3 && <div key={remaining} className="auction-countdown-stage" aria-live="assertive"><div className="auction-countdown-numbers"><span className={remaining === 3 ? "is-current" : ""}>3</span><span className={remaining === 2 ? "is-current" : ""}>2</span><span className={remaining === 1 ? "is-current" : ""}>1</span></div><p>{remaining === 3 ? "GET READY!" : remaining === 2 ? "GOING TWICE!" : "LAST CALL!"}</p></div>}
                 <div className="relative mt-6 rounded-2xl border border-violet/25 bg-black/25 p-4 sm:p-5">
                   <div className="flex items-end justify-between gap-3"><div><p className="eyebrow">CURRENT BID</p><p className="h-display mt-1 text-5xl tabular-nums text-lavender sm:text-6xl">{state.currentBid ? money(state.currentBid, data.settings.budget) : "—"}</p></div><div className="text-right"><p className="text-[10px] font-black uppercase tracking-widest text-muted">Time remaining</p><p className={"h-display mt-1 text-4xl tabular-nums transition-colors " + (remaining <= 5 ? "text-danger animate-pulse" : "text-white")}>{remaining}<span className="text-base">s</span></p></div></div>
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className={"h-full rounded-full transition-[width] duration-300 " + (remaining <= 5 ? "bg-rose-400" : "bg-lavender")} style={{ width: Math.max(0, Math.min(100, remaining * 10)) + "%" }} /></div>
@@ -297,7 +307,14 @@ export function AuctionRoom({ code }: { code: string }) {
 
 
           </div>
-          <section className="card auction-league-hub !overflow-hidden !p-0">
+          <section className="auction-live-preview">
+            <div className="auction-live-preview-head"><div><span className="auction-feed-pulse" /> LIVE BIDDING</div><button type="button" onClick={() => { setInfoTab("activity"); document.getElementById("auction-league-hub")?.scrollIntoView({behavior:"smooth",block:"start"}); }}>VIEW ALL <ArrowUpRight className="h-3.5 w-3.5" /></button></div>
+            <div className="auction-live-preview-list">
+              {data.bids.filter((bid) => bid.playerId === player?.id).slice(0,3).map((bid,index) => <div key={bid.createdAt + index} className="auction-live-preview-row"><span className="auction-live-avatar" style={{backgroundColor:bid.teamColor || teamColor(bid.teamName)}}>{bid.teamName.slice(0,1).toUpperCase()}</span><b>{bid.teamName}</b><strong>{money(bid.amount,data.settings.budget)}</strong>{index===0 && <em>LEADING</em>}</div>)}
+              {data.bids.filter((bid) => bid.playerId === player?.id).length===0 && <p className="auction-feed-empty">No bids yet. Be the first to make a move.</p>}
+            </div>
+          </section>
+          <section id="auction-league-hub" className="card auction-league-hub !overflow-hidden !p-0">
             <div className="border-b border-white/10 bg-white/[.025] p-3 sm:p-4">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <div><p className="eyebrow">AUCTION CONTROL CENTRE</p><h3 className="h-display mt-1 text-xl sm:text-2xl">League hub</h3></div>
@@ -350,6 +367,9 @@ export function AuctionRoom({ code }: { code: string }) {
       )}
 
 
+      {data.status === "live" && <nav className="auction-mobile-nav" aria-label="Auction sections">
+        {([["auction","Auc","Gavel"],["squads","Squads","Users"],["activity","Activity","Activity"],["managers","Board","Trophy"]] as const).map(([tab,label,icon]) => { const Icon = icon === "Gavel" ? Gavel : icon === "Users" ? Users : icon === "Activity" ? Activity : Trophy; const active = tab === "auction" ? false : infoTab === tab; return <button key={tab} type="button" className={active ? "is-active" : ""} onClick={() => { if(tab === "auction") { window.scrollTo({top:0,behavior:"smooth"}); return; } setInfoTab(tab); document.getElementById("auction-league-hub")?.scrollIntoView({behavior:"smooth",block:"start"}); }}><Icon/><span>{label}</span></button>; })}
+      </nav>}
       <footer className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[.07] bg-white/[.02] px-4 py-3 text-[10px] text-muted"><span className="flex items-center gap-2"><Clock3 className="h-3.5 w-3.5" /> Server-validated bidding · 10-second auto-close</span><span>Virtual in-game purse only · No cash prizes</span></footer>
     </div>
   );
