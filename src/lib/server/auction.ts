@@ -42,7 +42,7 @@ export async function joinAuctionRoom(user: User, codeRaw: string, teamNameRaw?:
     const members = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id));
     if (members.length >= SETTINGS.teamLimit) throw new HttpError("This auction already has 8 teams.", 409);
     const clean = (teamNameRaw || `${user.displayName} XI`).trim().slice(0, 24) || `${user.displayName} XI`;
-    const [member] = await tx.insert(auctionMembers).values({ roomId: room.id, userId: user.id, teamName: clean, budgetRemaining: SETTINGS.budget, squad: [] }).returning();
+    const [member] = await tx.insert(auctionMembers).values({ roomId: room.id, userId: user.id, teamName: clean, budgetRemaining: (room.settings as typeof SETTINGS).budget ?? SETTINGS.budget, squad: [] }).returning();
     return { code, teamName: member.teamName };
   });
 }
