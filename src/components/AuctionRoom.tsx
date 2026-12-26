@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowUpRight, BadgeCheck, Clock3, Crown, Gavel, Medal, ShieldCheck, Sparkles, Trophy, Users, Wallet, Zap } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowUpRight, BadgeCheck, Clock3, Crown, Gavel, Medal, ShieldCheck, Sparkles, Trophy, Users, Wallet, Zap, Volume2, VolumeX } from "lucide-react";
 
 type Player = { id: string; name: string; country: string; role: string; basePrice: number };
 type SquadPick = { playerId: string; price: number };
@@ -23,6 +23,8 @@ async function call(url: string, init?: RequestInit) {
   return data;
 }
 
+function money(value: number, budget: number) { return budget === 120 ? `₹${value}cr` : `${value} credits`; }
+
 function roleCount(member: Member, players: Player[], role: string) {
   return member.squad.filter((pick) => (players.find((player) => player.id === pick.playerId)?.role || "").toLowerCase().includes(role)).length;
 }
@@ -34,6 +36,31 @@ export function AuctionRoom({ code }: { code: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const [bidIncrement, setBidIncrement] = useState(2);
+  const [soundOn, setSoundOn] = useState(false);
+  const audioRef = useRef<AudioContext | null>(null);
+  const lastBidRef = useRef<number | null>(null);
+  const lastSoldRef = useRef<number | null>(null);
+  const lastSecondRef = useRef<number | null>(null);
+  function playSound(kind: "bid" | "tick" | "sold" | "unsold") {
+    if (!soundOn || typeof window === "undefined") return;
+    const AudioCtor = window.AudioContext;
+    if (!AudioCtor) return;
+    const ctx = audioRef.current ?? new AudioCtor(); audioRef.current = ctx;
+    if (ctx.state === "suspended") void ctx.resume();
+    const notes = kind === "sold" ? [660, 880, 1100] : kind === "unsold" ? [280, 210] : kind === "bid" ? [520, 740] : [440];
+    notes.forEach((frequency, index) => {
+      const oscillator = ctx.createOscillator(); const gain = ctx.createGain();
+      oscillator.type = kind === "tick" ? "sine" : "triangle"; oscillator.frequency.value = frequency;
+      const start = ctx.currentTime + index * (kind === "sold" ? .11 : .055);
+      gain.gain.setValueAtTime(.0001, start); gain.gain.exponentialRampToValueAtTime(kind === "tick" ? .035 : .075, start + .012); gain.gain.exponentialRampToValueAtTime(.0001, start + (kind === "sold" ? .22 : .14));
+      oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(start); oscillator.stop(start + .24);
+    });
+  }
+  function toggleSound() {
+    if (!soundOn && typeof window !== "undefined" && window.AudioContext) { audioRef.current ??= new window.AudioContext(); void audioRef.current.resume(); }
+    setSoundOn((value) => !value);
+  }
   const refresh = useCallback(async () => {
     try { setData(await call("/api/auction/" + code)); setError(""); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not load auction."); }
@@ -48,9 +75,9 @@ export function AuctionRoom({ code }: { code: string }) {
     return () => { clearInterval(poll); clearInterval(clock); };
   }, [refresh]);
 
-  async function action(actionName: string) {
+  async function action(actionName: string, increment?: number) {
     setBusy(true); setError("");
-    try { await call("/api/auction/" + code, { method: "POST", body: JSON.stringify({ action: actionName }) }); await refresh(); }
+    try { await call("/api/auction/" + code, { method: "POST", body: JSON.stringify({ action: actionName, increment }) }); await refresh(); }
     catch (e) { setError(e instanceof Error ? e.message : "Action failed."); }
     finally { setBusy(false); }
   }
@@ -72,15 +99,22 @@ export function AuctionRoom({ code }: { code: string }) {
   const remaining = state.endsAt ? Math.max(0, Math.ceil((state.endsAt - now) / 1000)) : 0;
   const leader = data.members.find((member) => member.id === state.currentBidderMemberId);
   const mine = data.members.find((member) => member.id === data.myMemberId);
-  const nextBid = state.currentBid === 0 ? (player?.basePrice ?? 10) : state.currentBid + (data.settings.increment ?? 5);
+  const nextBid = state.currentBid === 0 ? (player?.basePrice ?? 2) : state.currentBid + bidIncrement;
   const soldCount = state.soldPlayerIds?.length ?? 0;
   const totalLots = state.playerIds?.length ?? data.players.length;
   const progress = totalLots ? Math.min(100, (state.lotIndex / totalLots) * 100) : 0;
+  useEffect(() => {
+    const bid = state.currentBid; const sold = state.soldPlayerIds?.length ?? 0;
+    if (lastBidRef.current !== null && bid !== lastBidRef.current && bid > 0) playSound("bid");
+    if (lastSoldRef.current !== null && sold !== lastSoldRef.current) playSound("sold");
+    if (lastSecondRef.current !== null && remaining !== lastSecondRef.current && remaining > 0 && remaining <= 5) playSound("tick");
+    lastBidRef.current = bid; lastSoldRef.current = sold; lastSecondRef.current = remaining;
+  }, [state.currentBid, state.soldPlayerIds?.length, remaining, soundOn]);
   return (
-    <div className="rise mx-auto max-w-6xl space-y-5 pb-10">
+    <div className="auction-theme rise mx-auto max-w-6xl space-y-5 pb-10">
       <div className="flex items-center justify-between gap-3">
         <Link href="/auction" className="btn btn-ghost btn-sm"><ArrowLeft className="h-4 w-4" /> Leagues</Link>
-        <span className="chip"><ShieldCheck className="h-3.5 w-3.5 text-lavender" /> PRIVATE ROOM · {code}</span>
+        <div className="flex items-center gap-2"><button type="button" onClick={toggleSound} className="chip !px-3 !py-2" aria-label={soundOn ? "Mute auction sounds" : "Enable auction sounds"}>{soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}{soundOn ? "SOUND ON" : "SOUND OFF"}</button><span className="chip"><ShieldCheck className="h-3.5 w-3.5" /> PRIVATE ROOM · {code}</span></div>
       </div>
 
       <header className="glass-hero !overflow-hidden !p-5 sm:!p-7">
@@ -107,12 +141,12 @@ export function AuctionRoom({ code }: { code: string }) {
         <section className="grid gap-4 lg:grid-cols-[1fr_.8fr]">
           <div className="card-spotlight space-y-5">
             <div><p className="eyebrow">PRE-MATCH LOBBY</p><h2 className="h-display mt-2 text-3xl">Managers, assemble.</h2><p className="mt-2 text-sm text-muted">Share the room code. Once everyone is in, the host can launch the player auction.</p></div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{data.members.map((member, index) => <div key={member.id} className="rounded-2xl border border-violet/20 bg-black/15 p-3"><div className="flex items-center justify-between"><span className="grid h-9 w-9 place-items-center rounded-xl bg-violet/15 text-sm font-black text-lavender">{member.teamName.slice(0, 1).toUpperCase()}</span>{member.userId === data.hostId && <Crown className="h-4 w-4 text-amber-300" />}</div><p className="mt-3 truncate text-sm font-black">{member.teamName}</p><p className="mt-1 truncate text-xs text-muted">{member.displayName}{member.userId === data.hostId ? " · HOST" : ""}</p><p className="mt-3 text-xs font-bold text-lavender">{member.budgetRemaining} credits</p></div>)}</div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{data.members.map((member, index) => <div key={member.id} className="rounded-2xl border border-violet/20 bg-black/15 p-3"><div className="flex items-center justify-between"><span className="grid h-9 w-9 place-items-center rounded-xl bg-violet/15 text-sm font-black text-lavender">{member.teamName.slice(0, 1).toUpperCase()}</span>{member.userId === data.hostId && <Crown className="h-4 w-4 text-amber-300" />}</div><p className="mt-3 truncate text-sm font-black">{member.teamName}</p><p className="mt-1 truncate text-xs text-muted">{member.displayName}{member.userId === data.hostId ? " · HOST" : ""}</p><p className="mt-3 text-xs font-bold text-lavender">{money(member.budgetRemaining, data.settings.budget)} purse</p></div>)}</div>
             {data.isHost && <button className="btn btn-primary w-full !min-h-14" disabled={busy || data.members.length < 2} onClick={() => action("start")}>Launch the auction <Gavel className="h-4 w-4" /></button>}
             {!data.isHost && <p className="rounded-xl border border-white/10 bg-white/[.03] p-3 text-sm text-muted">You’re in. Waiting for the host to start the auction.</p>}
           </div>
           <div className="card flex flex-col justify-between gap-5">
-            <div><div className="flex items-center gap-2"><Trophy className="h-5 w-5 text-lavender" /><p className="font-black">League rules</p></div><div className="mt-4 space-y-3">{[["Starting purse", "1,000 credits"], ["Squad target", "11 players"], ["Managers", "2–8 teams"], ["Bid increase", "5 credits"], ["Bid timer", "15 seconds"]].map(([label, value]) => <div key={label} className="flex justify-between gap-3 border-b border-white/[.06] pb-2 text-sm"><span className="text-muted">{label}</span><b>{value}</b></div>)}</div></div>
+            <div><div className="flex items-center gap-2"><Trophy className="h-5 w-5 text-lavender" /><p className="font-black">League rules</p></div><div className="mt-4 space-y-3">{[["Starting purse", money(data.settings.budget, data.settings.budget)], ["Squad target", "11 players"], ["Managers", "2–8 teams"], ["Bid steps", "1 / 2 / 5 / 10 / 20 / 25 cr"], ["Bid timer", `${data.settings.timerSeconds} seconds`]].map(([label, value]) => <div key={label} className="flex justify-between gap-3 border-b border-white/[.06] pb-2 text-sm"><span className="text-muted">{label}</span><b>{value}</b></div>)}</div></div>
             <p className="text-xs leading-5 text-muted">Credits are virtual and only used inside FIASCO. No deposits, entry fees or cash prizes.</p>
           </div>
         </section>
@@ -129,8 +163,8 @@ export function AuctionRoom({ code }: { code: string }) {
             const isMine = member.id === data.myMemberId;
             return <article key={member.id} className={"card space-y-4 " + (isMine ? "!border-violet/50" : "")}>
               <div className="flex items-start justify-between gap-3"><div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-xl bg-violet/15 text-lg font-black text-lavender">{index === 0 ? <Crown className="h-5 w-5" /> : member.teamName.slice(0, 1).toUpperCase()}</div><div><p className="font-black">{member.teamName}</p><p className="text-xs text-muted">{member.displayName}{isMine ? " · YOUR TEAM" : ""}</p></div></div><span className="chip">{member.squad.length}/11</span></div>
-              <div className="grid grid-cols-3 gap-2"><div className="rounded-xl bg-black/20 p-2"><p className="text-[10px] uppercase text-muted">Spent</p><b className="text-sm">{totalSpent}</b></div><div className="rounded-xl bg-black/20 p-2"><p className="text-[10px] uppercase text-muted">Purse left</p><b className="text-sm text-lavender">{member.budgetRemaining}</b></div><div className="rounded-xl bg-black/20 p-2"><p className="text-[10px] uppercase text-muted">Avg. price</p><b className="text-sm">{member.squad.length ? Math.round(totalSpent / member.squad.length) : 0}</b></div></div>
-              <div className="grid grid-cols-4 gap-2">{member.squad.map((pick, slot) => { const picked = data.players.find((item) => item.id === pick.playerId); return <div key={pick.playerId} className="min-w-0 rounded-xl border border-white/[.07] bg-black/15 p-2"><p className="text-[9px] font-black text-lavender">#{slot + 1}</p><p className="mt-1 truncate text-[10px] font-bold">{picked?.name ?? "Player"}</p><p className="mt-1 text-[9px] text-muted">{pick.price} cr</p></div>; })}</div>
+              <div className="grid grid-cols-3 gap-2"><div className="rounded-xl bg-black/20 p-2"><p className="text-[10px] uppercase text-muted">Spent</p><b className="text-sm">{money(totalSpent, data.settings.budget)}</b></div><div className="rounded-xl bg-black/20 p-2"><p className="text-[10px] uppercase text-muted">Purse left</p><b className="text-sm text-lavender">{money(member.budgetRemaining, data.settings.budget)}</b></div><div className="rounded-xl bg-black/20 p-2"><p className="text-[10px] uppercase text-muted">Avg. price</p><b className="text-sm">{member.squad.length ? Math.round(totalSpent / member.squad.length) : 0}</b></div></div>
+              <div className="grid grid-cols-4 gap-2">{member.squad.map((pick, slot) => { const picked = data.players.find((item) => item.id === pick.playerId); return <div key={pick.playerId} className="min-w-0 rounded-xl border border-white/[.07] bg-black/15 p-2"><p className="text-[9px] font-black text-lavender">#{slot + 1}</p><p className="mt-1 truncate text-[10px] font-bold">{picked?.name ?? "Player"}</p><p className="mt-1 text-[9px] text-muted">{money(pick.price, data.settings.budget)}</p></div>; })}</div>
               <div className="flex flex-wrap gap-2 text-[10px] text-muted"><span>BAT {roleCount(member, data.players, "bat")}</span><span>·</span><span>BOWL {roleCount(member, data.players, "bowl")}</span><span>·</span><span>ALL-ROUND {roleCount(member, data.players, "all")}</span><span>·</span><span>WK {roleCount(member, data.players, "wicket")}</span></div>
               {isMine ? <span className="chip w-fit"><BadgeCheck className="h-3.5 w-3.5" /> YOUR FRANCHISE</span> : <button className="btn btn-primary w-full" disabled={busy || mine?.squad.length !== 11 || member.squad.length !== 11} onClick={() => playSquad(member.id)}>Challenge {member.teamName} <ArrowUpRight className="h-4 w-4" /></button>}
             </article>;
@@ -144,15 +178,15 @@ export function AuctionRoom({ code }: { code: string }) {
               <div className="relative flex flex-wrap items-center justify-between gap-2"><span className="chip !border-violet/40 !text-lavender"><span className="pulse-dot">●</span> LIVE LOT {state.lotIndex + 1}</span><span className="text-[10px] font-black uppercase tracking-[.2em] text-white/40">PLAYER AUCTION</span></div>
               {player ? <>
                 <div className="relative mt-5 grid gap-4 sm:grid-cols-[minmax(0,1fr)_170px] sm:items-end">
-                  <div><p className="eyebrow">{player.country} · {player.role}</p><h2 className="h-display mt-3 text-4xl leading-[.98] sm:text-5xl">{player.name}</h2><div className="mt-4 flex flex-wrap gap-2"><span className="chip">BASE {player.basePrice} CR</span><span className="chip">{player.role.toUpperCase()}</span></div></div>
-                  <div className="relative grid aspect-square place-items-center overflow-hidden rounded-2xl border border-violet/30 bg-gradient-to-br from-violet/30 via-[#211738] to-black/60"><div className="absolute inset-0 opacity-30" style={{ backgroundImage: "linear-gradient(135deg, transparent 48%, rgba(255,255,255,.16) 49%, transparent 50%)" }} /><span className="h-display text-7xl text-white/15">{player.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</span><span className="absolute bottom-3 left-3 right-3 text-center text-[9px] font-black tracking-[.22em] text-lavender">FIASCO PLAYER CARD</span></div>
+                  <div><p className="eyebrow">{player.country} · {player.role}</p><h2 className="h-display mt-3 text-4xl leading-[.98] sm:text-5xl">{player.name}</h2><div className="mt-4 flex flex-wrap gap-2"><span className="chip">BASE {money(player.basePrice, data.settings.budget)}</span><span className="chip">{player.role.toUpperCase()}</span></div></div>
+                  <div className="relative grid aspect-square place-items-center overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#34465a] via-[#1d2938] to-[#101722]"><span className="h-display text-7xl text-white/20">{player.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</span><img src={`/api/auction/player-image?playerId=${encodeURIComponent(player.id)}`} alt={player.name} className="absolute inset-0 h-full w-full object-cover object-top" loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} /><span className="absolute bottom-3 left-3 right-3 text-center text-[9px] font-black tracking-[.22em] text-white/80 drop-shadow">FIASCO PLAYER CARD</span></div>
                 </div>
                 <div className="relative mt-6 rounded-2xl border border-violet/25 bg-black/25 p-4 sm:p-5">
-                  <div className="flex items-end justify-between gap-3"><div><p className="eyebrow">CURRENT BID</p><p className="h-display mt-1 text-5xl tabular-nums text-lavender sm:text-6xl">{state.currentBid || "—"}<span className="ml-2 text-sm tracking-widest">CR</span></p></div><div className="text-right"><p className="text-[10px] font-black uppercase tracking-widest text-muted">Time remaining</p><p className={"h-display mt-1 text-4xl tabular-nums " + (remaining <= 5 ? "text-danger" : "text-white")}>{remaining}<span className="text-base">s</span></p></div></div>
+                  <div className="flex items-end justify-between gap-3"><div><p className="eyebrow">CURRENT BID</p><p className="h-display mt-1 text-5xl tabular-nums text-lavender sm:text-6xl">{state.currentBid ? money(state.currentBid, data.settings.budget) : "—"}</p></div><div className="text-right"><p className="text-[10px] font-black uppercase tracking-widest text-muted">Time remaining</p><p className={"h-display mt-1 text-4xl tabular-nums " + (remaining <= 5 ? "text-danger" : "text-white")}>{remaining}<span className="text-base">s</span></p></div></div>
                   <div className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-white/[.04] px-3 py-2"><div className="flex items-center gap-2"><Crown className="h-4 w-4 text-amber-300" /><div><p className="text-[9px] font-bold uppercase tracking-widest text-muted">Highest bidder</p><p className="text-sm font-black">{leader?.teamName ?? "Opening bid awaits"}</p></div></div>{leader && <span className="chip">LEADING</span>}</div>
                 </div>
-                <button className="btn btn-primary relative mt-4 w-full !min-h-16 text-lg" disabled={busy || remaining === 0 || !mine || mine.squad.length >= data.settings.squadSize || mine.budgetRemaining < nextBid || leader?.id === data.myMemberId} onClick={() => action("bid")}><Gavel className="h-5 w-5" /> {leader?.id === data.myMemberId ? "You hold the top bid" : "BID " + nextBid + " CREDITS"} <Zap className="h-4 w-4" /></button>
-                <p className="mt-2 text-center text-[10px] text-muted">{mine?.budgetRemaining ?? 0} credits available · {mine?.squad.length ?? 0}/{data.settings.squadSize} signed</p>
+                <div className="mt-4 rounded-xl border border-white/10 bg-black/15 p-3"><div className="mb-2 flex items-center justify-between"><span className="text-[10px] font-black uppercase tracking-widest text-muted">Choose your raise</span><span className="text-xs font-black text-lavender">Next bid: {money(nextBid, data.settings.budget)}</span></div><div className="grid grid-cols-3 gap-2">{[1, 2, 5, 10, 20, 25].map((step) => <button type="button" key={step} data-on={bidIncrement === step} aria-pressed={bidIncrement === step} onClick={() => setBidIncrement(step)} className="rounded-lg border border-white/10 bg-white/[.04] px-2 py-2 text-xs font-black text-white/75 data-[on=true]:border-[#ff7968] data-[on=true]:bg-[#ff7968]/15 data-[on=true]:text-[#ff9a8e]">+₹{step}cr</button>)}</div></div><button className="btn btn-primary relative mt-3 w-full !min-h-16 text-lg" disabled={busy || remaining === 0 || !mine || mine.squad.length >= data.settings.squadSize || mine.budgetRemaining < nextBid || leader?.id === data.myMemberId} onClick={() => action("bid", bidIncrement)}><Gavel className="h-5 w-5" /> {leader?.id === data.myMemberId ? "You hold the top bid" : "BID " + money(nextBid, data.settings.budget)} <Zap className="h-4 w-4" /></button>
+                <p className="mt-2 text-center text-[10px] text-muted">{money(mine?.budgetRemaining ?? 0, data.settings.budget)} available · {mine?.squad.length ?? 0}/{data.settings.squadSize} signed</p>
                 {data.isHost && <button className="btn btn-ghost mt-3 w-full" disabled={busy || remaining > 0} onClick={() => action("advance")}>Close lot & reveal result <ArrowUpRight className="h-4 w-4" /></button>}
               </> : <p className="py-12 text-center text-sm text-muted">Waiting for the next player lot…</p>}
             </div>
@@ -166,20 +200,20 @@ export function AuctionRoom({ code }: { code: string }) {
           <aside className="space-y-4 lg:sticky lg:top-4">
             <div className="card">
               <div className="flex items-center justify-between"><div><p className="eyebrow">THE FRANCHISES</p><h3 className="h-display mt-1 text-xl">Manager leaderboard</h3></div><Medal className="h-5 w-5 text-lavender" /></div>
-              <div className="mt-4 space-y-3">{sortedMembers.map((member, index) => <div key={member.id} className={"rounded-xl border p-3 " + (member.id === data.myMemberId ? "border-violet/40 bg-violet/10" : "border-white/[.06] bg-white/[.025]")}><div className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-black/20 text-xs font-black text-lavender">{index + 1}</span><div className="min-w-0"><p className="truncate text-sm font-black">{member.teamName}</p><p className="text-[10px] text-muted">{member.id === data.myMemberId ? "YOUR TEAM" : member.displayName}</p></div></div><b className="shrink-0 text-sm text-lavender">{member.budgetRemaining} cr</b></div><div className="mt-3 flex items-center justify-between text-[10px] text-muted"><span>{member.squad.length}/{data.settings.squadSize} players</span><span>{Math.round((member.budgetRemaining / data.settings.budget) * 100)}% purse left</span></div><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/30"><div className="progress-violet h-full rounded-full transition-all" style={{ width: Math.max(0, Math.min(100, member.budgetRemaining / data.settings.budget * 100)) + "%" }} /></div></div>)}</div>
+              <div className="mt-4 space-y-3">{sortedMembers.map((member, index) => <div key={member.id} className={"rounded-xl border p-3 " + (member.id === data.myMemberId ? "border-violet/40 bg-violet/10" : "border-white/[.06] bg-white/[.025]")}><div className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-black/20 text-xs font-black text-lavender">{index + 1}</span><div className="min-w-0"><p className="truncate text-sm font-black">{member.teamName}</p><p className="text-[10px] text-muted">{member.id === data.myMemberId ? "YOUR TEAM" : member.displayName}</p></div></div><b className="shrink-0 text-sm text-lavender">{money(member.budgetRemaining, data.settings.budget)}</b></div><div className="mt-3 flex items-center justify-between text-[10px] text-muted"><span>{member.squad.length}/{data.settings.squadSize} players</span><span>{Math.round((member.budgetRemaining / data.settings.budget) * 100)}% purse left</span></div><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/30"><div className="progress-violet h-full rounded-full transition-all" style={{ width: Math.max(0, Math.min(100, member.budgetRemaining / data.settings.budget * 100)) + "%" }} /></div></div>)}</div>
             </div>
             <div className="card">
               <div className="flex items-center gap-2"><Wallet className="h-4 w-4 text-lavender" /><h3 className="font-black">Your squad strategy</h3></div>
-              <p className="mt-1 text-xs text-muted">{mine?.teamName} · {mine?.budgetRemaining} credits remaining</p>
+              <p className="mt-1 text-xs text-muted">{mine?.teamName} · {money(mine?.budgetRemaining ?? 0, data.settings.budget)} remaining</p>
               <div className="mt-4 grid grid-cols-2 gap-2">{[["BATTERS", "bat"], ["BOWLERS", "bowl"], ["ALL-ROUNDERS", "all"], ["KEEPERS", "wicket"]].map(([label, role]) => <div key={role} className="rounded-xl bg-black/20 p-3"><p className="text-[9px] font-black tracking-widest text-muted">{label}</p><p className="h-display mt-1 text-2xl text-lavender">{mine ? roleCount(mine, data.players, role) : 0}</p></div>)}</div>
               <div className="mt-4 flex items-center justify-between text-xs"><span className="text-muted">Squad completion</span><b>{mine?.squad.length ?? 0}/{data.settings.squadSize}</b></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-black/30"><div className="progress-violet h-full rounded-full transition-all" style={{ width: Math.min(100, ((mine?.squad.length ?? 0) / data.settings.squadSize) * 100) + "%" }} /></div>
-              <div className="mt-4 space-y-2">{mine?.squad.slice(-4).reverse().map((pick) => <div key={pick.playerId} className="flex justify-between gap-2 text-xs"><span className="truncate">{data.players.find((item) => item.id === pick.playerId)?.name ?? "Player"}</span><b className="text-lavender">{pick.price} cr</b></div>)}{!mine?.squad.length && <p className="text-xs text-muted">Your first signing will appear here.</p>}</div>
+              <div className="mt-4 space-y-2">{mine?.squad.slice(-4).reverse().map((pick) => <div key={pick.playerId} className="flex justify-between gap-2 text-xs"><span className="truncate">{data.players.find((item) => item.id === pick.playerId)?.name ?? "Player"}</span><b className="text-lavender">{money(pick.price, data.settings.budget)}</b></div>)}{!mine?.squad.length && <p className="text-xs text-muted">Your first signing will appear here.</p>}</div>
             </div>
           </aside>
         </section>
       )}
 
-      <footer className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[.07] bg-white/[.02] px-4 py-3 text-[10px] text-muted"><span className="flex items-center gap-2"><Clock3 className="h-3.5 w-3.5" /> Server-validated bidding · 15-second timer</span><span>Virtual credits only · No cash prizes</span></footer>
+      <footer className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[.07] bg-white/[.02] px-4 py-3 text-[10px] text-muted"><span className="flex items-center gap-2"><Clock3 className="h-3.5 w-3.5" /> Server-validated bidding · {data.settings.timerSeconds}-second timer</span><span>Virtual in-game purse only · No cash prizes</span></footer>
     </div>
   );
 }
