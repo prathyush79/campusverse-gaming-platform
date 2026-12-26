@@ -177,24 +177,25 @@ export function AuctionRoom({ code }: { code: string }) {
   const progress = totalLots ? Math.min(100, (state.lotIndex / totalLots) * 100) : 0;
   return (
     <div className="auction-theme rise mx-auto max-w-6xl space-y-5 pb-10">
-      <div className="flex items-center justify-between gap-3">
-        <Link href="/auction" className="btn btn-ghost btn-sm"><ArrowLeft className="h-4 w-4" /> Leagues</Link>
-        <div className="flex items-center gap-2"><button type="button" onClick={toggleSound} className="chip !px-3 !py-2" aria-label={soundOn ? "Mute auction sounds" : "Enable auction sounds"}>{soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}{soundOn ? "SOUND ON" : "SOUND OFF"}</button><span className="chip"><ShieldCheck className="h-3.5 w-3.5" /> PRIVATE ROOM · {code}</span></div>
+      <div className="auction-roombar">
+        <Link href="/auction" className="auction-back"><ArrowLeft className="h-4 w-4" /><span>AUCTIONS</span></Link>
+        <div className="auction-brand"><span className="auction-brand-mark">F</span><span>FIASCO <i>AUCTION</i></span></div>
+        <div className="auction-room-actions">
+          <span className="auction-room-code"><span>ROOM</span><b>{code}</b><button type="button" aria-label="Copy room code" onClick={() => navigator.clipboard?.writeText(code)}><Zap className="h-3.5 w-3.5" /></button></span>
+          <button type="button" onClick={toggleSound} className="auction-sound" aria-label={soundOn ? "Mute auction sounds" : "Enable auction sounds"}>{soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}</button>
+        </div>
       </div>
 
-      <header className="glass-hero !overflow-hidden !p-5 sm:!p-7">
+      <header className="glass-hero auction-league-strip !overflow-hidden !p-4 sm:!p-5">
         <div className="hero-orb hero-orb-one" /><div className="hero-orb hero-orb-two" /><div className="hero-grid" />
         <div className="relative flex flex-wrap items-end justify-between gap-5">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2"><span className="chip !border-violet/40 !text-lavender"><Sparkles className="h-3.5 w-3.5" /> FIASCO LIVE AUCTION</span><span className="chip">{data.status.toUpperCase()}</span></div>
-            <p className="eyebrow mt-5">THE PRIVATE CRICKET LEAGUE</p>
-            <h1 className="h-display mt-2 text-3xl sm:text-5xl">{data.name}</h1>
-            <p className="mt-3 max-w-xl text-sm text-white/60">Scout smart. Bid bold. Build a squad worth remembering.</p>
+            <div className="flex flex-wrap items-center gap-2"><span className="auction-live-pill"><span /> {data.status === "live" ? "LIVE AUCTION" : data.status.toUpperCase()}</span><span className="auction-league-name">{data.name}</span></div>
           </div>
           <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-black/20 p-3">
             <div className="grid h-10 w-10 place-items-center rounded-xl bg-violet/20 text-lavender"><Users className="h-5 w-5" /></div>
             <div><p className="text-2xl font-black leading-none">{data.members.length}<span className="text-sm text-white/40">/8</span></p><p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-muted">Managers</p></div>
-            <button className="ml-2 rounded-lg border border-white/10 px-3 py-2 text-[10px] font-black tracking-wider text-lavender hover:bg-white/5" onClick={() => navigator.clipboard?.writeText(code)}>COPY CODE</button>
+
           </div>
         </div>
         {data.status === "live" && <div className="relative mt-6"><div className="mb-2 flex justify-between text-[10px] font-black uppercase tracking-widest text-white/50"><span>Auction progress</span><span>{state.lotIndex} / {totalLots} lots · {soldCount} sold</span></div><div className="h-1.5 overflow-hidden rounded-full bg-black/30"><div className="progress-violet h-full rounded-full transition-all duration-500" style={{ width: progress + "%" }} /></div></div>}
@@ -258,7 +259,8 @@ export function AuctionRoom({ code }: { code: string }) {
           <div className="space-y-4">
             <div className="card-spotlight relative overflow-hidden !p-4 sm:!p-6">
               <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-violet/15 blur-3xl" />
-              <div className="relative flex flex-wrap items-center justify-between gap-2"><span className="chip !border-violet/40 !text-lavender"><span className="pulse-dot">●</span> LIVE LOT {state.lotIndex + 1}</span><span className="text-[10px] font-black uppercase tracking-[.2em] text-white/40">PLAYER AUCTION</span></div>
+              <div className="auction-ball-stage" aria-hidden="true"><div className="auction-ball-halo" /><div className="auction-ball"><span /></div><div className="auction-ball-caption">THE PLAYER IS ON THE BLOCK</div></div>
+              <div className="relative flex flex-wrap items-center justify-between gap-2"><span className="auction-live-pill"><span /> LIVE LOT {state.lotIndex + 1}</span><span className="auction-stage-label">PLAYER AUCTION</span></div>
               {isPaused && <div role="status" className="relative mt-4 flex items-center gap-3 rounded-xl border border-amber-300/30 bg-amber-300/10 px-4 py-3"><span className="h-2.5 w-2.5 rounded-full bg-amber-300" /><div><p className="text-xs font-black tracking-[.18em] text-amber-200">AUCTION PAUSED</p><p className="mt-0.5 text-[11px] text-white/65">Bidding is temporarily disabled · {remaining}s preserved</p></div></div>}
               {data.isHost && <button type="button" className={"relative mt-3 w-full rounded-xl border px-4 py-3 text-sm font-black transition " + (isPaused ? "border-emerald-300/30 bg-emerald-300/10 text-emerald-200" : "border-amber-300/25 bg-amber-300/10 text-amber-100")} disabled={busy} onClick={() => void action(isPaused ? "resume" : "pause")}>{busy ? "PLEASE WAIT…" : isPaused ? "▶  RESUME AUCTION" : "Ⅱ  PAUSE AUCTION"}</button>}
               {player ? <>
@@ -266,6 +268,7 @@ export function AuctionRoom({ code }: { code: string }) {
                   <div><p className="eyebrow">{player.country} · {player.role}</p><h2 className="h-display mt-3 text-4xl leading-[.98] sm:text-5xl">{player.name}</h2><div className="mt-4 flex flex-wrap gap-2"><span className="chip">BASE {money(player.basePrice, data.settings.budget)}</span><span className="chip">{player.role.toUpperCase()}</span></div></div>
                   <div className="relative grid aspect-square place-items-center overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#34465a] via-[#1d2938] to-[#101722]"><span className="h-display text-7xl text-white/20">{player.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</span><img src={`/api/auction/player-image?playerId=${encodeURIComponent(player.id)}`} alt={player.name} className="absolute inset-0 h-full w-full object-cover object-top" loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} /><span className="absolute bottom-3 left-3 right-3 text-center text-[9px] font-black tracking-[.22em] text-white/80 drop-shadow">FIASCO PLAYER CARD</span></div>
                 </div>
+                {!isPaused && remaining > 0 && remaining <= 3 && state.currentBid > 0 && <div key={remaining} className="auction-countdown-overlay" aria-live="assertive"><span>{remaining}</span><small>GOING ONCE</small></div>}
                 <div className="relative mt-6 rounded-2xl border border-violet/25 bg-black/25 p-4 sm:p-5">
                   <div className="flex items-end justify-between gap-3"><div><p className="eyebrow">CURRENT BID</p><p className="h-display mt-1 text-5xl tabular-nums text-lavender sm:text-6xl">{state.currentBid ? money(state.currentBid, data.settings.budget) : "—"}</p></div><div className="text-right"><p className="text-[10px] font-black uppercase tracking-widest text-muted">Time remaining</p><p className={"h-display mt-1 text-4xl tabular-nums transition-colors " + (remaining <= 5 ? "text-danger animate-pulse" : "text-white")}>{remaining}<span className="text-base">s</span></p></div></div>
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className={"h-full rounded-full transition-[width] duration-300 " + (remaining <= 5 ? "bg-rose-400" : "bg-lavender")} style={{ width: Math.max(0, Math.min(100, remaining * 10)) + "%" }} /></div>
