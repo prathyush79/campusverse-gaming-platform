@@ -96,7 +96,7 @@ export function AuctionRoom({ code }: { code: string }) {
 
   useEffect(() => {
     refresh();
-    const poll = setInterval(refresh, 1800);
+    const poll = setInterval(refresh, 1000);
     const clock = setInterval(() => setNow(Date.now()), 250);
     return () => { clearInterval(poll); clearInterval(clock); };
   }, [refresh]);
@@ -207,7 +207,7 @@ export function AuctionRoom({ code }: { code: string }) {
                 </div>
                 <div className="mt-4 rounded-xl border border-white/10 bg-black/15 p-3"><div className="mb-2 flex items-center justify-between"><span className="text-[10px] font-black uppercase tracking-widest text-muted">Choose your raise</span><span className="text-xs font-black text-lavender">Next bid: {money(nextBid, data.settings.budget)}</span></div><div className="grid grid-cols-3 gap-2">{[1, 2, 5].map((step) => <button type="button" key={step} data-on={bidIncrement === step} aria-pressed={bidIncrement === step} onClick={() => setBidIncrement(step)} className="rounded-lg border border-white/10 bg-white/[.04] px-2 py-2 text-xs font-black text-white/75 data-[on=true]:border-[#ff7968] data-[on=true]:bg-[#ff7968]/15 data-[on=true]:text-[#ff9a8e]">+₹{step}cr</button>)}</div></div><button className="btn btn-primary relative mt-3 w-full !min-h-16 text-lg" disabled={busy || remaining === 0 || !mine || mine.squad.length >= data.settings.squadSize || mine.budgetRemaining < nextBid || leader?.id === data.myMemberId} onClick={() => action("bid", storedIncrement)}><Gavel className="h-5 w-5" /> {leader?.id === data.myMemberId ? "You hold the top bid" : "BID " + money(nextBid, data.settings.budget)} <Zap className="h-4 w-4" /></button>
                 <p className="mt-2 text-center text-[10px] text-muted">{money(mine?.budgetRemaining ?? 0, data.settings.budget)} available · {mine?.squad.length ?? 0}/{data.settings.squadSize} signed</p>
-                {data.isHost && <button className="btn btn-ghost mt-3 w-full" disabled={busy || remaining > 0} onClick={() => action("advance")}>Close lot & reveal result <ArrowUpRight className="h-4 w-4" /></button>}
+                <p className="mt-3 text-center text-[10px] font-semibold text-muted">AUTO-CLOSE · Highest bidder wins when the 10-second timer expires.</p>
               </> : <p className="py-12 text-center text-sm text-muted">Waiting for the next player lot…</p>}
             </div>
 
@@ -249,7 +249,7 @@ export function AuctionRoom({ code }: { code: string }) {
         </section>
       )}
 
-      <footer className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[.07] bg-white/[.02] px-4 py-3 text-[10px] text-muted"><span className="flex items-center gap-2"><Clock3 className="h-3.5 w-3.5" /> Server-validated bidding · {data.settings.timerSeconds}-second timer</span><span>Virtual in-game purse only · No cash prizes</span></footer>
+      <footer className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[.07] bg-white/[.02] px-4 py-3 text-[10px] text-muted"><span className="flex items-center gap-2"><Clock3 className="h-3.5 w-3.5" /> Server-validated bidding · 10-second auto-close</span><span>Virtual in-game purse only · No cash prizes</span></footer>
     </div>
   );
 }
