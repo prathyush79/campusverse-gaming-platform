@@ -195,7 +195,7 @@ export function AuctionRoom({ code }: { code: string }) {
         <div className="auction-brand"><span className="auction-brand-mark">F</span><span>FIASCO <i>AUCTION</i></span></div>
         <div className="auction-room-actions">
           <span className="auction-room-code"><span>ROOM</span><b>{code}</b><button type="button" aria-label={roomCodeCopied ? "Room code copied" : "Copy room code"} title={roomCodeCopied ? "Copied" : "Copy room code"} onClick={() => void copyRoomCode()}>{roomCodeCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}</button></span>
-          <button type="button" onClick={toggleSound} className="auction-sound" aria-label={soundOn ? "Mute auction sounds" : "Enable auction sounds"}>{soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}</button>
+          <button type="button" onClick={toggleSound} className="auction-sound" aria-label={soundOn ? "Mute auction sounds" : "Enable auction sounds"} title={soundOn ? "Mute auction sounds" : "Tap to enable auction sounds"}>{soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}<span>{soundOn ? "SOUND ON" : "SOUND OFF"}</span></button>
         </div>
       </div>
 
