@@ -49,8 +49,6 @@ export function AuctionRoom({ code }: { code: string }) {
   const [lotSearch, setLotSearch] = useState("");
   const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
   const [colorBusy, setColorBusy] = useState(false);
-  const [teamDrawerOpen, setTeamDrawerOpen] = useState(false);
-  const touchStartX = useRef<number | null>(null);
   const audioRef = useRef<AudioContext | null>(null);
   const refreshInFlightRef = useRef(false);
   const lastBidRef = useRef<number | null>(null);
@@ -176,7 +174,7 @@ export function AuctionRoom({ code }: { code: string }) {
   const totalLots = state.playerIds?.length ?? data.players.length;
   const progress = totalLots ? Math.min(100, (state.lotIndex / totalLots) * 100) : 0;
   return (
-    <div className="auction-theme rise mx-auto max-w-6xl space-y-5 pb-10" onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={(event) => { const start = touchStartX.current; const end = event.changedTouches[0]?.clientX; touchStartX.current = null; if (start == null || end == null) return; const delta = end - start; if (!teamDrawerOpen && start > window.innerWidth - 44 && delta < -65) setTeamDrawerOpen(true); else if (teamDrawerOpen && delta > 70) setTeamDrawerOpen(false); }}>
+    <div className="auction-theme rise mx-auto max-w-6xl space-y-5 pb-10">
       <div className="flex items-center justify-between gap-3">
         <Link href="/auction" className="btn btn-ghost btn-sm"><ArrowLeft className="h-4 w-4" /> Leagues</Link>
         <div className="flex items-center gap-2"><button type="button" onClick={toggleSound} className="chip !px-3 !py-2" aria-label={soundOn ? "Mute auction sounds" : "Enable auction sounds"}>{soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}{soundOn ? "SOUND ON" : "SOUND OFF"}</button><span className="chip"><ShieldCheck className="h-3.5 w-3.5" /> PRIVATE ROOM · {code}</span></div>
@@ -238,7 +236,7 @@ export function AuctionRoom({ code }: { code: string }) {
           })}</div>
         </section>
       ) : (
-        <section className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,.8fr)]">
+        <section className="grid items-start grid-cols-[minmax(0,1.55fr)_minmax(112px,.8fr)] gap-2 sm:gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,.8fr)]">
           <div className="space-y-4">
             <div className="card-spotlight relative overflow-hidden !p-4 sm:!p-6">
               <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-violet/15 blur-3xl" />
@@ -269,18 +267,18 @@ export function AuctionRoom({ code }: { code: string }) {
             </div>
           </div>
 
-          <aside className="hidden space-y-4 lg:sticky lg:top-4 lg:block">
+          <aside className="sticky top-2 max-h-[calc(100dvh-6rem)] min-w-0 space-y-2 overflow-y-auto pr-0.5 lg:top-4 lg:max-h-[calc(100dvh-6rem)] lg:space-y-4">
             <div className="card">
               <div className="flex items-center justify-between"><div><p className="eyebrow">THE FRANCHISES</p><h3 className="h-display mt-1 text-xl">Manager leaderboard</h3></div><Medal className="h-5 w-5 text-lavender" /></div>
               <div className="mt-4 space-y-2">{sortedMembers.map((member, index) => {
                 const spent = member.squad.reduce((sum, pick) => sum + pick.price, 0);
-                const expanded = expandedTeamId === member.id || member.id === data.myMemberId;
+                const expanded = expandedTeamId === member.id || expandedTeamId === null;
                 const accent = member.teamColor || teamColor(member.teamName);
                 return <article key={member.id} className={"rounded-xl border p-3 " + (member.id === data.myMemberId ? "border-violet/40 bg-violet/10" : "border-white/[.06] bg-white/[.025]")}>
                   <div className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-black text-white" style={{ backgroundColor: `${member.teamColor || teamColor(member.teamName)}25`, color: member.teamColor || teamColor(member.teamName), border: `1px solid ${(member.teamColor || teamColor(member.teamName))}66` }}>{member.teamName.slice(0, 1).toUpperCase()}</span><div className="min-w-0"><p className="truncate text-sm font-black">{member.teamName}</p><p className="text-[10px] text-muted">{member.id === data.myMemberId ? "YOUR TEAM" : member.displayName}</p></div></div><b className="shrink-0 text-sm text-lavender">{money(member.budgetRemaining, data.settings.budget)}</b></div>
                   <div className="mt-3 flex items-center justify-between text-[10px] text-muted"><span>{member.squad.length}/{data.settings.squadSize} players</span><span>Spent {money(spent, data.settings.budget)}</span></div>
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/30"><div className="h-full rounded-full transition-all" style={{ width: Math.max(0, Math.min(100, member.budgetRemaining / data.settings.budget * 100)) + "%", backgroundColor: accent }} /></div>
-                  <button type="button" className="mt-2 w-full text-left text-[10px] font-black uppercase tracking-wider text-lavender" aria-expanded={expanded} onClick={() => setExpandedTeamId(expanded ? null : member.id)}>{expanded ? "Hide squad" : "View squad"} · {member.squad.length}</button>
+                  <button type="button" className="mt-2 w-full text-left text-[10px] font-black uppercase tracking-wider text-lavender" aria-expanded={expanded} onClick={() => setExpandedTeamId(expanded ? "__collapsed__" : member.id)}>{expanded ? "Hide squad" : "View squad"} · {member.squad.length}</button>
                   {member.id === data.myMemberId && <div className="mt-3 border-t border-white/10 pt-3">
                     <div className="mb-2 flex items-center justify-between"><span className="text-[9px] font-black uppercase tracking-[.16em] text-muted">Your team identity</span><span className="text-[9px] font-bold" style={{ color: accent }}>CUSTOM COLOUR</span></div>
                     <div className="flex flex-wrap gap-2">{TEAM_COLORS.map((color) => <button key={color} type="button" aria-label={`Choose team colour ${color}`} aria-pressed={accent.toLowerCase() === color} disabled={colorBusy} onClick={async () => { setColorBusy(true); try { await call("/api/auction/" + code, { method: "POST", body: JSON.stringify({ action: "team-color", color }) }); await refresh(); } catch (e) { setError(e instanceof Error ? e.message : "Could not update team colour."); } finally { setColorBusy(false); } }} className="grid h-7 w-7 place-items-center rounded-full border-2 transition-transform hover:scale-110 disabled:opacity-50" style={{ backgroundColor: color, borderColor: accent.toLowerCase() === color ? "#fff" : color, boxShadow: accent.toLowerCase() === color ? "0 0 0 2px #ffffff40" : "none" }}>{accent.toLowerCase() === color && <span className="text-[11px] font-black text-[#10131b]">✓</span>}</button>)}</div>
@@ -290,7 +288,7 @@ export function AuctionRoom({ code }: { code: string }) {
                 </article>;
               })}</div>
             </div>
-            <div className="card">
+            <div className="card hidden sm:block">
               <div className="flex items-center gap-2"><Wallet className="h-4 w-4 text-lavender" /><h3 className="font-black">Your squad strategy</h3></div>
               <p className="mt-1 text-xs text-muted">{mine?.teamName} · {money(mine?.budgetRemaining ?? 0, data.settings.budget)} remaining</p>
               <div className="mt-4 grid grid-cols-2 gap-2">{[["BATTERS", "bat"], ["BOWLERS", "bowl"], ["ALL-ROUNDERS", "all"], ["KEEPERS", "wicket"]].map(([label, role]) => <div key={role} className="rounded-xl bg-black/20 p-3"><p className="text-[9px] font-black tracking-widest text-muted">{label}</p><p className="h-display mt-1 text-2xl text-lavender">{mine ? roleCount(mine, data.players, role) : 0}</p></div>)}</div>
@@ -301,46 +299,6 @@ export function AuctionRoom({ code }: { code: string }) {
         </section>
       )}
 
-
-      {data.status === "live" && <>
-        <button type="button" onClick={() => setTeamDrawerOpen(true)} className="fixed right-0 top-1/2 z-40 flex -translate-y-1/2 items-center gap-2 rounded-l-xl border border-r-0 border-violet/50 bg-[#171326]/95 px-3 py-4 text-[10px] font-black tracking-[.18em] text-lavender shadow-2xl backdrop-blur lg:hidden" aria-label="Open teams and budgets">
-          <Users className="h-4 w-4" /><span className="[writing-mode:vertical-rl] rotate-180">TEAMS</span><span className="rounded-full bg-violet/30 px-1.5 py-1 text-[9px]">{data.members.length}</span>
-        </button>
-        {teamDrawerOpen && <div className="fixed inset-0 z-50 lg:hidden">
-          <button type="button" aria-label="Close teams panel" onClick={() => setTeamDrawerOpen(false)} className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-          <aside role="dialog" aria-modal="true" aria-label="Teams, budgets and squads" className="absolute inset-y-0 right-0 flex w-[min(92vw,410px)] flex-col border-l border-white/10 bg-[#100d1b] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
-              <div><p className="eyebrow">LIVE AUCTION · ROOM {code}</p><h2 className="h-display mt-1 text-2xl">Teams & budgets</h2><p className="mt-1 text-[11px] text-muted">Track every purse and every signing.</p></div>
-              <button type="button" onClick={() => setTeamDrawerOpen(false)} className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 text-white/70" aria-label="Close panel">✕</button>
-            </div>
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
-              {sortedMembers.map((member, index) => {
-                const spent = member.squad.reduce((sum, pick) => sum + pick.price, 0);
-                const accent = member.teamColor || teamColor(member.teamName);
-                const isMine = member.id === data.myMemberId;
-                return <article key={member.id} className={"rounded-2xl border p-3 " + (isMine ? "border-violet/50 bg-violet/10" : "border-white/10 bg-white/[.025]")}>
-                  <div className="flex items-center gap-2">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-black" style={{ color: accent, backgroundColor: accent + "22", border: "1px solid " + accent + "66" }}>{member.teamName.slice(0,1).toUpperCase()}</span>
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-black">{member.teamName}{isMine ? " · YOU" : ""}</p><p className="text-[10px] text-muted">{member.displayName}</p></div>
-                    <div className="text-right"><p className="text-sm font-black" style={{color:accent}}>{money(member.budgetRemaining,data.settings.budget)}</p><p className="text-[9px] uppercase tracking-wider text-muted">Purse left</p></div>
-                  </div>
-                  <div className="mt-3 grid grid-cols-3 gap-2">
-                    <div className="rounded-lg bg-black/25 p-2"><p className="text-[9px] text-muted">PLAYERS</p><b className="text-sm">{member.squad.length}/{data.settings.squadSize}</b></div>
-                    <div className="rounded-lg bg-black/25 p-2"><p className="text-[9px] text-muted">SPENT</p><b className="text-xs">{money(spent,data.settings.budget)}</b></div>
-                    <div className="rounded-lg bg-black/25 p-2"><p className="text-[9px] text-muted">ROLES</p><b className="text-xs">{roleCount(member,data.players,"bat")}B · {roleCount(member,data.players,"bowl")}BL</b></div>
-                  </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/40"><div className="h-full rounded-full" style={{width:Math.max(0,Math.min(100,member.budgetRemaining/data.settings.budget*100))+"%",backgroundColor:accent}} /></div>
-                  <div className="mt-3 border-t border-white/10 pt-2">
-                    <div className="mb-2 flex items-center justify-between"><p className="text-[9px] font-black uppercase tracking-[.16em] text-muted">{isMine ? "Your full squad" : "Squad"}</p><span className="text-[10px] font-bold" style={{color:accent}}>{member.squad.length} signed</span></div>
-                    {member.squad.length ? <div className="space-y-1.5">{member.squad.map((pick, slot) => { const picked=data.players.find((item)=>item.id===pick.playerId); return <div key={pick.playerId} className="flex items-center gap-2 rounded-lg bg-black/25 px-2.5 py-2"><span className="w-5 text-[9px] font-black text-muted">{String(slot+1).padStart(2,"0")}</span><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold">{picked?.name ?? "Player"}</p><p className="text-[9px] uppercase text-muted">{picked?.role ?? "Player"}</p></div><b className="text-xs text-lavender">{money(pick.price,data.settings.budget)}</b></div>; })}</div> : <p className="py-2 text-xs text-muted">No players signed yet.</p>}
-                  </div>
-                </article>;
-              })}
-            </div>
-            <div className="border-t border-white/10 p-3"><button type="button" onClick={() => setTeamDrawerOpen(false)} className="btn btn-primary w-full">Back to live bidding <Gavel className="h-4 w-4" /></button></div>
-          </aside>
-        </div>}
-      </>}
 
       <footer className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[.07] bg-white/[.02] px-4 py-3 text-[10px] text-muted"><span className="flex items-center gap-2"><Clock3 className="h-3.5 w-3.5" /> Server-validated bidding · 10-second auto-close</span><span>Virtual in-game purse only · No cash prizes</span></footer>
     </div>
