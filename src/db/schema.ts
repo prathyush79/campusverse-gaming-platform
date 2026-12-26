@@ -203,6 +203,7 @@ export const auctionMembers = pgTable("auction_members", {
   roomId: uuid("room_id").notNull().references(() => auctionRooms.id, { onDelete: "cascade" }),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   teamName: text("team_name").notNull(),
+  teamColor: text("team_color").notNull().default("#ff7968"),
   budgetRemaining: integer("budget_remaining").notNull().default(1000),
   squad: jsonb("squad").notNull().default(sql`'[]'::jsonb`),
   joinedAt: timestamp("joined_at").notNull().defaultNow(),
