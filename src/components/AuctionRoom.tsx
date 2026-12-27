@@ -23,7 +23,7 @@ async function call(url: string, init?: RequestInit) {
   return data;
 }
 
-function money(value: number, budget: number) { const crores = value / (budget / 120); return `₹${Number(crores.toFixed(2)).toString()}cr`; }
+function money(value: number, _budget: number) { return `₹${Number(value.toFixed(2)).toString()}cr`; }
 
 const TEAM_COLORS = ["#ff7968", "#55c7a5", "#78a9ff", "#d6a6ff", "#f0bd62", "#68d4df", "#f18ab3", "#b4d77a"];
 function teamColor(name: string) {
@@ -184,7 +184,7 @@ export function AuctionRoom({ code }: { code: string }) {
   const remaining = isPaused ? Math.max(0, Math.ceil((state.pausedRemainingMs ?? 0) / 1000)) : state.endsAt ? Math.max(0, Math.ceil((state.endsAt - now) / 1000)) : 0;
   const leader = data.members.find((member) => member.id === state.currentBidderMemberId);
   const mine = data.members.find((member) => member.id === data.myMemberId);
-  const storedIncrement = Math.max(1, Math.round(bidIncrement * data.settings.budget / 120));
+  const storedIncrement = bidIncrement;
   const nextBid = state.currentBid === 0 ? (player?.basePrice ?? 2) : state.currentBid + storedIncrement;
   const soldCount = state.soldPlayerIds?.length ?? 0;
   const totalLots = state.playerIds?.length ?? data.players.length;
