@@ -121,7 +121,7 @@ export async function getAuctionRoom(userId: string, codeRaw: string) {
   return {
     code: room.code, name: room.name, status: room.status, hostId: room.hostId, isHost: room.hostId === userId,
     settings: room.settings, state: room.state, currentPlayer,
-    members: members.map(({ member, user }) => ({ id: member.id, userId: member.userId, displayName: user.displayName, teamName: member.teamName, teamColor: member.teamColor, budgetRemaining: member.budgetRemaining, squad: member.squad as SquadPick[] })),
+    members: members.map(({ member, user }) => ({ id: member.id, userId: member.userId, displayName: user.displayName, teamName: member.teamName, teamColor: member.teamColor, teamColorChosen: member.teamColorChosen, budgetRemaining: member.budgetRemaining, squad: member.squad as SquadPick[] })),
     myMemberId: mine.member.id,
     bids: bids.map(({ bid, member }) => ({ amount: bid.amount, playerId: bid.playerId, teamName: member.teamName, teamColor: member.teamColor, createdAt: bid.createdAt })),
     chat: chat.reverse().map(({ item, member }) => ({ id: item.id, memberId: member.id, teamName: member.teamName, displayName: members.find(({member: m}) => m.id === member.id)?.user.displayName ?? member.teamName, teamColor: member.teamColor, message: item.message, createdAt: item.createdAt })),\n    players: AUCTION_PLAYERS,
