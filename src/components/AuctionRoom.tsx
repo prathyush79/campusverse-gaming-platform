@@ -43,7 +43,7 @@ export function AuctionRoom({ code }: { code: string }) {
   const [busy, setBusy] = useState(false);
   const [bidMessage, setBidMessage] = useState("");
   const [now, setNow] = useState(Date.now());
-  const [bidIncrement, setBidIncrement] = useState(1);
+  const bidIncrement = 0.2;
   const [soundOn, setSoundOn] = useState(false);
   const [roomCodeCopied, setRoomCodeCopied] = useState(false);
   const [lotTab, setLotTab] = useState<"upcoming" | "sold" | "unsold">("upcoming");
@@ -114,6 +114,19 @@ export function AuctionRoom({ code }: { code: string }) {
   }, [data?.state?.currentBid, data?.state?.soldPlayerIds?.length, data?.state?.unsoldPlayerIds?.length, liveRemaining, soundOn]);
 
   const inFinalCountdown = liveRemaining > 0 && liveRemaining <= 3;
+  const rivalry = useMemo(() => {
+    const counts = new Map<string, { teamName: string; teamColor: string; bids: number; spend: number }>();
+    for (const bid of data?.bids ?? []) {
+      const current = counts.get(bid.teamName) ?? { teamName: bid.teamName, teamColor: bid.teamColor, bids: 0, spend: 0 };
+      current.bids += 1;
+      current.spend += bid.amount;
+      counts.set(bid.teamName, current);
+    }
+    const active = [...counts.values()].sort((a,b) => b.bids-a.bids || b.spend-a.spend);
+    const spenders = [...(data?.members ?? [])].map(member => ({teamName:member.teamName,teamColor:member.teamColor,spent:member.squad.reduce((sum,pick)=>sum+pick.price,0)})).sort((a,b)=>b.spent-a.spent);
+    const bargains = (data?.members ?? []).flatMap(member => member.squad.map(pick => ({teamName:member.teamName,teamColor:member.teamColor,player:data?.players.find(p=>p.id===pick.playerId),price:pick.price}))).sort((a,b)=>a.price-b.price);
+    return { active: active[0], spender: spenders[0], bargain: bargains[0], totalBids: data?.bids.length ?? 0 };
+  }, [data?.bids, data?.members, data?.players]);
   useEffect(() => {
     refresh();
     // Poll more frequently only during the final seconds so a remote bid
@@ -184,7 +197,7 @@ export function AuctionRoom({ code }: { code: string }) {
   const remaining = isPaused ? Math.max(0, Math.ceil((state.pausedRemainingMs ?? 0) / 1000)) : state.endsAt ? Math.max(0, Math.ceil((state.endsAt - now) / 1000)) : 0;
   const leader = data.members.find((member) => member.id === state.currentBidderMemberId);
   const mine = data.members.find((member) => member.id === data.myMemberId);
-  const storedIncrement = bidIncrement;
+  const storedIncrement = 0.2;
   const nextBid = state.currentBid === 0 ? (player?.basePrice ?? 2) : state.currentBid + storedIncrement;
   const soldCount = state.soldPlayerIds?.length ?? 0;
   const totalLots = state.playerIds?.length ?? data.players.length;
@@ -278,7 +291,7 @@ export function AuctionRoom({ code }: { code: string }) {
               {isPaused && <div role="status" className="relative mt-4 flex items-center gap-3 rounded-xl border border-amber-300/30 bg-amber-300/10 px-4 py-3"><span className="h-2.5 w-2.5 rounded-full bg-amber-300" /><div><p className="text-xs font-black tracking-[.18em] text-amber-200">AUCTION PAUSED</p><p className="mt-0.5 text-[11px] text-white/65">Bidding is temporarily disabled · {remaining}s preserved</p></div></div>}
               {data.isHost && <button type="button" className={"relative mt-3 w-full rounded-xl border px-4 py-3 text-sm font-black transition " + (isPaused ? "border-emerald-300/30 bg-emerald-300/10 text-emerald-200" : "border-amber-300/25 bg-amber-300/10 text-amber-100")} disabled={busy} onClick={() => void action(isPaused ? "resume" : "pause")}>{busy ? "PLEASE WAIT…" : isPaused ? "▶  RESUME AUCTION" : "Ⅱ  PAUSE AUCTION"}</button>}
               {player ? <>
-                <div className="auction-player-spotlight">
+                <div key={player.id} className="auction-player-spotlight">
                   <div className="auction-player-portrait">
                     <span className="auction-player-initials">{player.name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</span>
                     <img src={`/api/auction/player-image?playerId=${encodeURIComponent(player.id)}`} alt={player.name} loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} />
@@ -299,7 +312,7 @@ export function AuctionRoom({ code }: { code: string }) {
                   {bidMessage && <p role="status" className="mt-3 rounded-lg border border-emerald-300/20 bg-emerald-300/10 px-3 py-2 text-center text-[10px] font-black tracking-widest text-emerald-200 animate-pulse">{bidMessage}</p>}
                   <div className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-white/[.04] px-3 py-2"><div className="flex min-w-0 items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: leader ? (leader.teamColor || teamColor(leader.teamName)) : "#ffffff40", boxShadow: leader ? `0 0 14px ${(leader.teamColor || teamColor(leader.teamName))}88` : "none" }} /><Crown className="h-4 w-4 text-amber-300" /><div className="min-w-0"><p className="text-[9px] font-bold uppercase tracking-widest text-muted">Highest bidder</p><p className="truncate text-sm font-black">{leader?.teamName ?? "Opening bid awaits"}</p><p className="text-[10px] text-muted">{leader ? `${leader.displayName} is leading this player` : "Be the first to bid"}</p></div></div>{leader && <span className="chip" style={{ borderColor: `${leader.teamColor || teamColor(leader.teamName)}88`, color: leader.teamColor || teamColor(leader.teamName) }}>LEADING</span>}</div>
                 </div>
-                <div className="mt-4 rounded-xl border border-white/10 bg-black/15 p-3"><div className="mb-2 flex items-center justify-between"><span className="text-[10px] font-black uppercase tracking-widest text-muted">Choose your raise</span><span className="text-xs font-black text-lavender">Next bid: {money(nextBid, data.settings.budget)}</span></div><div className="grid grid-cols-3 gap-2">{[1, 2, 5].map((step) => <button type="button" key={step} data-on={bidIncrement === step} aria-pressed={bidIncrement === step} onClick={() => setBidIncrement(step)} className="rounded-lg border border-white/10 bg-white/[.04] px-2 py-2 text-xs font-black text-white/75 data-[on=true]:border-[#ff7968] data-[on=true]:bg-[#ff7968]/15 data-[on=true]:text-[#ff9a8e]">+₹{step}cr</button>)}</div></div><button className="btn btn-primary relative mt-3 w-full !min-h-16 text-lg transition-transform active:scale-[.98]" disabled={busy || isPaused || remaining === 0 || !mine || mine.squad.length >= data.settings.squadSize || mine.budgetRemaining < nextBid || leader?.id === data.myMemberId} onClick={() => action("bid", storedIncrement)}><Gavel className="h-5 w-5" /> {isPaused ? "AUCTION PAUSED" : leader?.id === data.myMemberId ? "You hold the top bid" : "BID " + money(nextBid, data.settings.budget)} <Zap className="h-4 w-4" /></button>
+                <div className="mt-4 rounded-xl border border-white/10 bg-black/15 p-3"><div className="mb-2 flex items-center justify-between"><span className="text-[10px] font-black uppercase tracking-widest text-muted">Bid increment</span><span className="text-xs font-black text-lavender">Next bid: {money(nextBid, data.settings.budget)}</span></div><div className="grid grid-cols-3 gap-2">{<div className="col-span-3 flex items-center justify-between rounded-lg border border-[#ffb52e]/30 bg-[#ffb52e]/10 px-3 py-3"><span className="text-xs font-black text-[#ffd65a]">FIXED BID INCREMENT</span><strong className="text-sm text-white">+₹20 LAKH</strong></div>}</div></div><button className="btn btn-primary relative mt-3 w-full !min-h-16 text-lg transition-transform active:scale-[.98]" disabled={busy || isPaused || remaining === 0 || !mine || mine.squad.length >= data.settings.squadSize || mine.budgetRemaining < nextBid || leader?.id === data.myMemberId} onClick={() => action("bid", storedIncrement)}><Gavel className="h-5 w-5" /> {isPaused ? "AUCTION PAUSED" : leader?.id === data.myMemberId ? "You hold the top bid" : "BID " + money(nextBid, data.settings.budget)} <Zap className="h-4 w-4" /></button>
                 <p className="mt-2 text-center text-[10px] text-muted">{money(mine?.budgetRemaining ?? 0, data.settings.budget)} available · {mine?.squad.length ?? 0}/{data.settings.squadSize} signed</p>
                 <p className="mt-3 text-center text-[10px] font-semibold text-muted">{isPaused ? "TIMER FROZEN · Waiting for the host to resume." : "AUTO-CLOSE · Highest bidder wins when the 10-second timer expires."}</p>
                 {data.isHost && <button type="button" className="btn btn-ghost mt-2 w-full !border !border-rose-400/25 !text-rose-300 hover:!bg-rose-400/10" disabled={busy} onClick={() => { if (window.confirm("Mark " + (player?.name ?? "this player") + " as UNSOLD and move to the next player?")) void action("unsold"); }}>Mark player UNSOLD</button>}
@@ -308,6 +321,14 @@ export function AuctionRoom({ code }: { code: string }) {
 
 
           </div>
+          <section className="auction-rivalry-panel" aria-label="Auction rivalry">
+            <div className="auction-rivalry-heading"><div><p className="eyebrow">THE RACE WITHIN THE AUCTION</p><h3>Rivalry board</h3></div><span className="auction-rivalry-live"><i /> LIVE</span></div>
+            <div className="auction-rivalry-grid">
+              <article><span className="auction-rivalry-icon">⚡</span><p>MOST ACTIVE</p><strong style={{color:rivalry.active?.teamColor || "#ffbd4a"}}>{rivalry.active?.teamName ?? "No bids yet"}</strong><small>{rivalry.active ? `${rivalry.active.bids} bids in recent feed` : "First bid wins this title"}</small></article>
+              <article><span className="auction-rivalry-icon">💰</span><p>BIGGEST SPENDER</p><strong style={{color:rivalry.spender?.teamColor || "#ffbd4a"}}>{rivalry.spender?.teamName ?? "—"}</strong><small>{rivalry.spender ? `${money(rivalry.spender.spent,data.settings.budget)} spent` : "Awaiting signings"}</small></article>
+              <article><span className="auction-rivalry-icon">🏷️</span><p>BEST BARGAIN</p><strong>{rivalry.bargain?.player?.name ?? "Waiting…"}</strong><small>{rivalry.bargain ? `${rivalry.bargain.teamName} · ${money(rivalry.bargain.price,data.settings.budget)}` : "First signing will set the mark"}</small></article>
+            </div>
+          </section>
           <section className="auction-live-preview">
             <div className="auction-live-preview-head"><div><span className="auction-feed-pulse" /> LIVE BIDDING <span className="auction-feed-count">{data.bids.filter((bid) => bid.playerId === player?.id).length} bids</span></div><div className="flex items-center gap-2"><span className="auction-purse-chip"><Wallet className="h-3 w-3" /> {money(mine?.budgetRemaining ?? 0,data.settings.budget)} left</span><button type="button" onClick={() => { setInfoTab("activity"); setActiveAuctionSection("activity"); document.getElementById("auction-league-hub")?.scrollIntoView({behavior:"smooth",block:"start"}); }}>VIEW ALL <ArrowUpRight className="h-3.5 w-3.5" /></button></div></div>
             <div className="auction-live-preview-list">
