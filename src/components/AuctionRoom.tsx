@@ -53,6 +53,7 @@ export function AuctionRoom({ code }: { code: string }) {
   const [infoTab, setInfoTab] = useState<"players" | "activity" | "squads" | "chat">("players");
   const [chatDraft, setChatDraft] = useState("");
   const [chatSending, setChatSending] = useState(false);
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const [activeAuctionSection, setActiveAuctionSection] = useState<"auction" | "players" | "squads" | "activity" | "chat">("auction");
   const [colorBusy, setColorBusy] = useState(false);
   const audioRef = useRef<AudioContext | null>(null);
@@ -117,6 +118,7 @@ export function AuctionRoom({ code }: { code: string }) {
   }, [data?.state?.currentBid, data?.state?.soldPlayerIds?.length, data?.state?.unsoldPlayerIds?.length, liveRemaining, soundOn]);
 
   const inFinalCountdown = liveRemaining > 0 && liveRemaining <= 3;
+  useEffect(() => { if (infoTab === "chat") { const node = chatScrollRef.current; if (node) node.scrollTop = node.scrollHeight; } }, [data?.chat.length, infoTab]);
   const rivalry = useMemo(() => {
     const counts = new Map<string, { teamName: string; teamColor: string; bids: number; spend: number }>();
     for (const bid of data?.bids ?? []) {
@@ -387,7 +389,7 @@ export function AuctionRoom({ code }: { code: string }) {
               {infoTab === "chat" && (
                 <div className="flex min-h-[62vh] flex-col">
                   <div className="mb-3 flex items-center justify-between gap-3"><div><p className="eyebrow">ROOM CONVERSATION</p><h4 className="h-display mt-1 text-xl">Auction chat</h4><p className="mt-1 text-xs text-muted">Talk tactics, celebrate signings and react live.</p></div><span className="chip">{data.members.length} managers</span></div>
-                  <div className="flex-1 space-y-3 overflow-y-auto rounded-2xl border border-white/[.08] bg-[#090617]/45 p-3" style={{maxHeight:"min(58vh,560px)"}}>
+                  <div ref={chatScrollRef} className="flex-1 space-y-3 overflow-y-auto rounded-2xl border border-white/[.08] bg-[#090617]/45 p-3" style={{maxHeight:"min(58vh,560px)"}}>
                     {data.chat.map((message) => { const own = message.memberId === data.myMemberId; const color = message.teamColor || teamColor(message.teamName); return <div key={message.id} className={"flex "+(own?"justify-end":"justify-start")}><div className={"max-w-[88%] rounded-2xl px-3 py-2.5 "+(own?"rounded-br-md bg-gradient-to-br from-[#6b36a2]/90 to-[#3c205f]/95":"rounded-bl-md border border-white/[.08] bg-white/[.055]")}><div className="mb-1 flex items-center gap-2"><span className="text-[10px] font-black" style={{color}}>{own?"You":message.displayName}</span><span className="max-w-[130px] truncate text-[9px] text-white/45">{message.teamName}</span></div><p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-white/90">{message.message}</p><p className="mt-1 text-right text-[9px] text-white/40">{new Date(message.createdAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</p></div></div>; })}
                     {data.chat.length===0 && <div className="grid min-h-[42vh] place-items-center text-center"><div><MessageCircle className="mx-auto h-8 w-8 text-lavender/60"/><p className="mt-3 text-sm font-bold">The room is quiet… for now</p><p className="mt-1 text-xs text-muted">Send the first message and get the chat going.</p></div></div>}
                   </div>
