@@ -8,7 +8,7 @@ import { HttpError } from "@/lib/server/http";
 const SETTINGS = { teamLimit: 8, minTeams: 2, budget: 120, squadSize: 11, increment: 0.2, timerSeconds: 10 };
 const TEAM_COLORS = ["#ff7968", "#55c7a5", "#78a9ff", "#d6a6ff", "#f0bd62", "#68d4df", "#f18ab3", "#b4d77a"] as const;
 type SquadPick = { playerId: string; price: number };
-type AuctionState = { playerIds: string[]; lotIndex: number; currentBid: number; currentBidderMemberId: string | null; endsAt: number | null; pausedAt?: number | null; pausedRemainingMs?: number | null; soldPlayerIds: string[]; unsoldPlayerIds: string[] };
+type AuctionState = { playerIds: string[]; lotIndex: number; currentBid: number; currentBidderMemberId: string | null; endsAt: number | null; pausedAt?: number | null; pausedRemainingMs?: number | null; soldPlayerIds: string[]; unsoldPlayerIds: string[]; rtmPending?: { playerId: string; price: number; winnerMemberId: string; expiresAt: number } | null; rtmUses?: Record<string, number> };
 const roomCode = () => crypto.randomBytes(4).toString("hex").toUpperCase();
 
 export async function createAuctionRoom(user: User, nameRaw: string) {
@@ -53,9 +53,35 @@ async function settleExpiredAuctionLot(codeRaw: string) {
     const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, codeRaw.toUpperCase())).for("update", { skipLocked: true });
     if (!room || room.status !== "live") return;
     const state = room.state as AuctionState;
-    if (!state.endsAt || Date.now() < state.endsAt) return;
+    const now = Date.now();
+    if (state.rtmPending) {
+      if (now < state.rtmPending.expiresAt) return;
+      const pending = state.rtmPending;
+      const [winner] = await tx.select().from(auctionMembers).where(eq(auctionMembers.id, pending.winnerMemberId)).for("update");
+      if (winner) {
+        const squad = winner.squad as SquadPick[];
+        await tx.update(auctionMembers).set({ budgetRemaining: winner.budgetRemaining - pending.price, squad: [...squad, { playerId: pending.playerId, price: pending.price }] }).where(eq(auctionMembers.id, winner.id));
+        state.soldPlayerIds.push(pending.playerId);
+      } else state.unsoldPlayerIds.push(pending.playerId);
+      state.rtmPending = null;
+      state.lotIndex += 1;
+      state.currentBid = 0;
+      state.currentBidderMemberId = null;
+      const updatedMembers = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id));
+      const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>), timerSeconds: 10 };
+      const completed = updatedMembers.length > 0 && updatedMembers.every((m) => (m.squad as SquadPick[]).length >= settings.squadSize) || state.lotIndex >= state.playerIds.length;
+      await tx.update(auctionRooms).set({ status: completed ? "completed" : "live", settings, state: { ...state, endsAt: completed ? null : Date.now() + 10_000 }, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
+      return;
+    }
+    if (!state.endsAt || now < state.endsAt) return;
     const playerId = state.playerIds[state.lotIndex];
     if (!playerId) return;
+    if (state.currentBidderMemberId) {
+      state.rtmPending = { playerId, price: state.currentBid, winnerMemberId: state.currentBidderMemberId, expiresAt: now + 5_000 };
+      state.endsAt = null;
+      await tx.update(auctionRooms).set({ state, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
+      return;
+    }
     if (state.currentBidderMemberId) {
       const [winner] = await tx.select().from(auctionMembers).where(eq(auctionMembers.id, state.currentBidderMemberId)).for("update");
       if (winner) {
@@ -92,7 +118,7 @@ export async function getAuctionRoom(userId: string, codeRaw: string) {
   let [room] = await db.select().from(auctionRooms).where(eq(auctionRooms.code, code));
   if (!room) throw new HttpError("Auction room not found.", 404);
   const initialState = room.state as AuctionState;
-  if (room.status === "live" && !initialState.pausedAt && initialState.endsAt && Date.now() >= initialState.endsAt) {
+  if (room.status === "live" && !initialState.pausedAt && ((initialState.endsAt && Date.now() >= initialState.endsAt) || (initialState.rtmPending && Date.now() >= initialState.rtmPending.expiresAt))) {
     // Only contend for the room lock when the current lot has actually expired.
     // Other managers' 1-second refreshes should remain read-only.
     await settleExpiredAuctionLot(code);
@@ -139,7 +165,7 @@ export async function startAuction(userId: string, codeRaw: string) {
     if (members.length < SETTINGS.minTeams) throw new HttpError("At least 2 team managers must join.");
     const playerIds = AUCTION_PLAYERS.map((p) => p.id);
     const roomSettings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>), timerSeconds: 10 };
-    const state: AuctionState = { playerIds, lotIndex: 0, currentBid: 0, currentBidderMemberId: null, endsAt: Date.now() + roomSettings.timerSeconds * 1000, soldPlayerIds: [], unsoldPlayerIds: [] };
+    const state: AuctionState = { playerIds, lotIndex: 0, currentBid: 0, currentBidderMemberId: null, endsAt: Date.now() + roomSettings.timerSeconds * 1000, soldPlayerIds: [], unsoldPlayerIds: [], rtmUses: {} };
     await tx.update(auctionRooms).set({ status: "live", settings: roomSettings, state, startedAt: new Date(), updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
     return { ok: true };
   });
@@ -204,6 +230,36 @@ export async function placeAuctionBid(userId: string, codeRaw: string, increment
     state.endsAt = Date.now() + 10_000;
     await tx.update(auctionRooms).set({ state, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
     return { ok: true, amount: nextBid };
+  });
+}
+
+export async function useAuctionRtm(userId: string, codeRaw: string) {
+  return db.transaction(async (tx) => {
+    const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, codeRaw.toUpperCase())).for("update");
+    if (!room || room.status !== "live") throw new HttpError("Auction is not live.");
+    const state = room.state as AuctionState;
+    const pending = state.rtmPending;
+    if (!pending || Date.now() >= pending.expiresAt) throw new HttpError("The RTM window has closed.");
+    const [member] = await tx.select().from(auctionMembers).where(and(eq(auctionMembers.roomId, room.id), eq(auctionMembers.userId, userId))).for("update");
+    if (!member) throw new HttpError("Join this auction before using RTM.", 403);
+    if (member.id === pending.winnerMemberId) throw new HttpError("The winning team cannot use RTM on its own player.");
+    const used = state.rtmUses?.[member.id] ?? 0;
+    if (used >= 2) throw new HttpError("Your team has used both RTM cards.");
+    const squad = member.squad as SquadPick[];
+    if (squad.length >= SETTINGS.squadSize) throw new HttpError("Your squad is full.");
+    const remainingSlots = SETTINGS.squadSize - squad.length - 1;
+    if (member.budgetRemaining - pending.price < remainingSlots * 2) throw new HttpError("Keep enough budget for the rest of your squad.");
+    await tx.update(auctionMembers).set({ budgetRemaining: member.budgetRemaining - pending.price, squad: [...squad, { playerId: pending.playerId, price: pending.price }] }).where(eq(auctionMembers.id, member.id));
+    state.rtmUses = { ...(state.rtmUses ?? {}), [member.id]: used + 1 };
+    state.rtmPending = null;
+    state.soldPlayerIds.push(pending.playerId);
+    state.lotIndex += 1;
+    state.currentBid = 0;
+    state.currentBidderMemberId = null;
+    const members = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id));
+    const completed = members.every((item) => (item.id === member.id ? squad.length + 1 : (item.squad as SquadPick[]).length) >= SETTINGS.squadSize) || state.lotIndex >= state.playerIds.length;
+    await tx.update(auctionRooms).set({ status: completed ? "completed" : "live", state: { ...state, endsAt: completed ? null : Date.now() + 10_000 }, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
+    return { ok: true, price: pending.price, remainingRtm: 2 - used - 1 };
   });
 }
 
