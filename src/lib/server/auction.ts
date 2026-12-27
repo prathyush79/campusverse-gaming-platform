@@ -62,6 +62,9 @@ async function settleExpiredAuctionLot(codeRaw: string) {
         const squad = winner.squad as SquadPick[];
         await tx.update(auctionMembers).set({ budgetRemaining: winner.budgetRemaining - pending.price, squad: [...squad, { playerId: pending.playerId, price: pending.price }] }).where(eq(auctionMembers.id, winner.id));
         state.soldPlayerIds.push(pending.playerId);
+    await tx.insert(auctionChatMessages).values({ roomId: room.id, memberId: member.id, message: `__MOMENT__:RTM|${member.teamName}|${AUCTION_PLAYERS.find((item) => item.id === pending.playerId)?.name ?? "Player"}|${pending.price}` });
+        const soldPlayer = AUCTION_PLAYERS.find((item) => item.id === pending.playerId);
+        if (soldPlayer) await tx.insert(auctionChatMessages).values({ roomId: room.id, memberId: winner.id, message: `__MOMENT__:SOLD|${winner.teamName}|${soldPlayer.name}|${pending.price}` });
       } else state.unsoldPlayerIds.push(pending.playerId);
       state.rtmPending = null;
       state.lotIndex += 1;
@@ -84,6 +87,9 @@ async function settleExpiredAuctionLot(codeRaw: string) {
       return;
     }
     state.unsoldPlayerIds.push(playerId);
+    const unsoldPlayer = AUCTION_PLAYERS.find((item) => item.id === playerId);
+    const hostMember = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id)).limit(1);
+    if (unsoldPlayer && hostMember[0]) await tx.insert(auctionChatMessages).values({ roomId: room.id, memberId: hostMember[0].id, message: `__MOMENT__:UNSOLD|${unsoldPlayer.name}` });
     state.lotIndex += 1;
     state.currentBid = 0;
     state.currentBidderMemberId = null;
@@ -128,7 +134,7 @@ export async function getAuctionRoom(userId: string, codeRaw: string) {
     members: members.map(({ member, user }) => ({ id: member.id, userId: member.userId, displayName: user.displayName, teamName: member.teamName, teamColor: member.teamColor, teamColorChosen: member.teamColorChosen, budgetRemaining: member.budgetRemaining, squad: member.squad as SquadPick[] })),
     myMemberId: mine.member.id,
     bids: bids.map(({ bid, member }) => ({ amount: bid.amount, playerId: bid.playerId, teamName: member.teamName, teamColor: member.teamColor, createdAt: bid.createdAt })),
-    chat: chat.reverse().map(({ item, member }) => ({ id: item.id, memberId: member.id, teamName: member.teamName, displayName: members.find(({member: m}) => m.id === member.id)?.user.displayName ?? member.teamName, teamColor: member.teamColor, message: item.message, createdAt: item.createdAt })),
+    chat: chat.reverse().map(({ item, member }) => ({ id: item.id, memberId: member.id, teamName: item.message.startsWith("__MOMENT__:") ? "LIVE UPDATE" : item.message.startsWith("__REACTION__:") ? member.teamName : member.teamName, displayName: item.message.startsWith("__MOMENT__:") ? "AUCTION MOMENT" : item.message.startsWith("__REACTION__:") ? "REACTION" : members.find(({member: m}) => m.id === member.id)?.user.displayName ?? member.teamName, teamColor: item.message.startsWith("__MOMENT__:") ? "#ffd65a" : member.teamColor, message: item.message, createdAt: item.createdAt })),
     players: AUCTION_PLAYERS,
   };
 }
@@ -218,6 +224,7 @@ export async function placeAuctionBid(userId: string, codeRaw: string, increment
     if (member.budgetRemaining - nextBid < remainingSlots * player.basePrice) throw new HttpError("Keep enough budget for the rest of your squad.");
     if (state.currentBidderMemberId === member.id) throw new HttpError("Your team already holds the highest bid.");
     await tx.insert(auctionBids).values({ roomId: room.id, memberId: member.id, playerId: player.id, amount: nextBid });
+    await tx.insert(auctionChatMessages).values({ roomId: room.id, memberId: member.id, message: `__MOMENT__:BID|${member.teamName}|${player.name}|${nextBid}` });
     state.currentBid = nextBid;
     state.currentBidderMemberId = member.id;
     state.endsAt = Date.now() + 10_000;
@@ -275,8 +282,11 @@ export async function advanceAuction(userId: string, codeRaw: string, forceUnsol
       const squad = winner.squad as SquadPick[];
       await tx.update(auctionMembers).set({ budgetRemaining: winner.budgetRemaining - state.currentBid, squad: [...squad, { playerId, price: state.currentBid }] }).where(eq(auctionMembers.id, winner.id));
       state.soldPlayerIds.push(playerId);
+      await tx.insert(auctionChatMessages).values({ roomId: room.id, memberId: winner.id, message: `__MOMENT__:SOLD|${winner.teamName}|${player?.name ?? "Player"}|${state.currentBid}` });
     } else {
       state.unsoldPlayerIds.push(playerId);
+      const hostMember = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id)).limit(1);
+      if (hostMember[0]) await tx.insert(auctionChatMessages).values({ roomId: room.id, memberId: hostMember[0].id, message: `__MOMENT__:UNSOLD|${player?.name ?? "Player"}` });
     }
     state.lotIndex += 1;
     state.currentBid = 0;
@@ -305,6 +315,7 @@ export async function sendAuctionChatMessage(userId: string, codeRaw: string, me
     if (!room) throw new HttpError("Auction room not found.", 404);
     const [member] = await tx.select().from(auctionMembers).where(and(eq(auctionMembers.roomId, room.id), eq(auctionMembers.userId, userId)));
     if (!member) throw new HttpError("Join this private auction before chatting.", 403);
+    if (message.startsWith("__REACTION__:") && !["🔥","👏","😂","💜"].includes(message.slice("__REACTION__:".length))) throw new HttpError("Unsupported reaction.", 400);
     if (room.status === "completed") throw new HttpError("This auction chat has ended.", 400);
     const [saved] = await tx.insert(auctionChatMessages).values({ roomId: room.id, memberId: member.id, message }).returning();
     return { ok: true, id: saved.id };
