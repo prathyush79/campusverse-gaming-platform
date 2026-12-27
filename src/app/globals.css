@@ -942,3 +942,20 @@ body:has(.auction-mobile-nav) nav[aria-label="Main"] {display:none!important;}
  .auction-theme .auction-live-preview-row.is-leading strong,
  .auction-theme .auction-bid-metrics > .flex.items-end.justify-between > div:first-child:has(+ div) {animation:none!important;}
 }
+
+/* FIASCO auction broadcast polish */
+.auction-theme .auction-rivalry-panel{margin:.9rem 1rem;padding:1rem;border:1px solid #573477;border-radius:1.2rem;background:linear-gradient(145deg,#1d1034,#10091f);box-shadow:0 14px 34px #05021266}
+.auction-theme .auction-rivalry-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.85rem}
+.auction-theme .auction-rivalry-heading h3{margin-top:.25rem;color:#fff;font-size:1.25rem;font-weight:1000;letter-spacing:-.04em}
+.auction-theme .auction-rivalry-live{display:flex;align-items:center;gap:.4rem;padding:.3rem .55rem;border:1px solid #ff3c9855;border-radius:2rem;color:#ff9ac8;font-size:.58rem;font-weight:1000;letter-spacing:.12em}
+.auction-theme .auction-rivalry-live i{width:.4rem;height:.4rem;border-radius:50%;background:#ff368e;box-shadow:0 0 10px #ff368e;animation:auction-live-pulse 1.4s infinite}
+.auction-theme .auction-rivalry-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
+.auction-theme .auction-rivalry-grid article{display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:.25rem;padding:.75rem;border:1px solid #ffffff12;border-radius:.9rem;background:#ffffff08}
+.auction-theme .auction-rivalry-icon{font-size:1.1rem}
+.auction-theme .auction-rivalry-grid article p{color:#b9a7ce;font-size:.53rem;font-weight:1000;letter-spacing:.1em}
+.auction-theme .auction-rivalry-grid article strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:.78rem;font-weight:1000}
+.auction-theme .auction-rivalry-grid article small{color:#a99ab9;font-size:.58rem;line-height:1.35}
+.auction-theme .auction-player-spotlight{animation:auction-player-reveal .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes auction-player-reveal{from{opacity:0;transform:translateY(12px) scale(.985);filter:brightness(1.5)}to{opacity:1;transform:translateY(0) scale(1);filter:brightness(1)}}
+@media(max-width:520px){.auction-theme .auction-rivalry-panel{margin:.85rem}.auction-theme .auction-rivalry-grid{grid-template-columns:1fr}.auction-theme .auction-rivalry-grid article{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.55rem;align-items:center}.auction-theme .auction-rivalry-grid article p,.auction-theme .auction-rivalry-grid article strong,.auction-theme .auction-rivalry-grid article small{grid-column:2}.auction-theme .auction-rivalry-icon{grid-row:1/4;align-self:center}}
+@media(prefers-reduced-motion:reduce){.auction-theme .auction-player-spotlight{animation:none}}
