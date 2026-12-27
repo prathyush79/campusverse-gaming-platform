@@ -62,7 +62,6 @@ async function settleExpiredAuctionLot(codeRaw: string) {
         const squad = winner.squad as SquadPick[];
         await tx.update(auctionMembers).set({ budgetRemaining: winner.budgetRemaining - pending.price, squad: [...squad, { playerId: pending.playerId, price: pending.price }] }).where(eq(auctionMembers.id, winner.id));
         state.soldPlayerIds.push(pending.playerId);
-    await tx.insert(auctionChatMessages).values({ roomId: room.id, memberId: member.id, message: `__MOMENT__:RTM|${member.teamName}|${AUCTION_PLAYERS.find((item) => item.id === pending.playerId)?.name ?? "Player"}|${pending.price}` });
         const soldPlayer = AUCTION_PLAYERS.find((item) => item.id === pending.playerId);
         if (soldPlayer) await tx.insert(auctionChatMessages).values({ roomId: room.id, memberId: winner.id, message: `__MOMENT__:SOLD|${winner.teamName}|${soldPlayer.name}|${pending.price}` });
       } else state.unsoldPlayerIds.push(pending.playerId);
@@ -253,6 +252,7 @@ export async function useAuctionRtm(userId: string, codeRaw: string) {
     state.rtmUses = { ...(state.rtmUses ?? {}), [member.id]: used + 1 };
     state.rtmPending = null;
     state.soldPlayerIds.push(pending.playerId);
+    await tx.insert(auctionChatMessages).values({ roomId: room.id, memberId: member.id, message: `__MOMENT__:RTM|${member.teamName}|${AUCTION_PLAYERS.find((item) => item.id === pending.playerId)?.name ?? "Player"}|${pending.price}` });
     state.lotIndex += 1;
     state.currentBid = 0;
     state.currentBidderMemberId = null;
@@ -276,6 +276,8 @@ export async function advanceAuction(userId: string, codeRaw: string, forceUnsol
     const player = AUCTION_PLAYERS.find((p) => p.id === playerId);
     if (forceUnsold) {
       state.unsoldPlayerIds.push(playerId);
+      const hostMember = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id)).limit(1);
+      if (hostMember[0]) await tx.insert(auctionChatMessages).values({ roomId: room.id, memberId: hostMember[0].id, message: `__MOMENT__:UNSOLD|${player?.name ?? "Player"}` });
     } else if (state.currentBidderMemberId && player) {
       const [winner] = await tx.select().from(auctionMembers).where(eq(auctionMembers.id, state.currentBidderMemberId)).for("update");
       if (!winner) throw new HttpError("Winning team could not be found.", 500);
