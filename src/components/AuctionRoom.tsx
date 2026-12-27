@@ -351,7 +351,7 @@ export function AuctionRoom({ code }: { code: string }) {
                   ["squads", "Squads", BriefcaseBusiness, data.members.length],
                   ["managers", "Managers", Users, data.members.length],
                   ["my-team", "My team", Settings2, mine?.squad.length ?? 0],
-                ] as const).map(([key, label, Icon, count]) => <button key={key} type="button" onClick={() => { setInfoTab(key); setActiveAuctionSection(key === "my-team" ? "squads" : key); }} aria-pressed={infoTab === key} className={"flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-3 text-[10px] font-black transition sm:flex-row sm:gap-2 sm:text-xs " + (infoTab === key ? "bg-violet/25 text-lavender shadow-[inset_0_0_0_1px_rgba(190,160,255,.2)]" : "text-white/45 hover:bg-white/[.04] hover:text-white/80")}>
+                ] as const).map(([key, label, Icon, count]) => <button key={key} type="button" onClick={() => { setInfoTab(key as "players"|"activity"|"squads"|"chat"); setActiveAuctionSection(key as "players"|"activity"|"squads"|"chat"); }} aria-pressed={infoTab === key} className={"flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-3 text-[10px] font-black transition sm:flex-row sm:gap-2 sm:text-xs " + (infoTab === key ? "bg-violet/25 text-lavender shadow-[inset_0_0_0_1px_rgba(190,160,255,.2)]" : "text-white/45 hover:bg-white/[.04] hover:text-white/80")}>
                     <Icon className="h-4 w-4 shrink-0" /><span className="truncate">{label}</span><span className={"rounded-md px-1.5 py-0.5 text-[9px] " + (infoTab === key ? "bg-violet/30 text-lavender" : "bg-white/[.07] text-white/40")}>{count}</span>
                   </button>)}
               </div>
