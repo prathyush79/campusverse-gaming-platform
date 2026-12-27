@@ -50,8 +50,8 @@ export function AuctionRoom({ code }: { code: string }) {
   const [lotSearch, setLotSearch] = useState("");
   const [playerPoolFilter, setPlayerPoolFilter] = useState("All");
   const [playerPoolSearch, setPlayerPoolSearch] = useState("");
-  const [infoTab, setInfoTab] = useState<"activity" | "squads" | "managers" | "my-team">("squads");
-  const [activeAuctionSection, setActiveAuctionSection] = useState<"auction" | "squads" | "activity" | "managers">("auction");
+  const [infoTab, setInfoTab] = useState<"players" | "activity" | "squads" | "managers" | "my-team">("players");
+  const [activeAuctionSection, setActiveAuctionSection] = useState<"auction" | "players" | "squads" | "activity" | "managers">("auction");
   const [colorBusy, setColorBusy] = useState(false);
   const audioRef = useRef<AudioContext | null>(null);
   const refreshInFlightRef = useRef(false);
@@ -59,6 +59,7 @@ export function AuctionRoom({ code }: { code: string }) {
   const lastSoldRef = useRef<number | null>(null);
   const lastUnsoldRef = useRef<number | null>(null);
   const lastSecondRef = useRef<number | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   function playSound(kind: "bid" | "tick" | "sold" | "unsold") {
     if (!soundOn || typeof window === "undefined") return;
     const AudioCtor = window.AudioContext;
@@ -355,7 +356,7 @@ export function AuctionRoom({ code }: { code: string }) {
                 <div><p className="eyebrow">AUCTION CONTROL CENTRE</p><h3 className="h-display mt-1 text-xl sm:text-2xl">League hub</h3></div>
                 <span className="chip">{data.members.length} managers</span>
               </div>
-              <div className="grid grid-cols-4 gap-1 rounded-xl border border-white/[.07] bg-black/25 p-1">
+              <div className="grid grid-cols-5 gap-1 rounded-xl border border-white/[.07] bg-black/25 p-1">
                 {([
                   ["activity", "Activity", MessageSquare, data.bids.length],
                   ["squads", "Squads", BriefcaseBusiness, data.members.length],
@@ -366,7 +367,15 @@ export function AuctionRoom({ code }: { code: string }) {
                   </button>)}
               </div>
             </div>
-            <div className="min-h-[300px] p-3 sm:min-h-[360px] sm:p-5">
+            <div className="min-h-[300px] p-3 sm:min-h-[360px] sm:p-5" onTouchStart={(event) => { swipeStartRef.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }} onTouchEnd={(event) => { const start = swipeStartRef.current; if (!start) return; const dx = event.changedTouches[0].clientX - start.x; const dy = event.changedTouches[0].clientY - start.y; swipeStartRef.current = null; if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.25) return; const tabs = ["players","squads","activity","managers"] as const; const current = Math.max(0,tabs.indexOf(infoTab === "my-team" ? "squads" : infoTab)); const next = Math.max(0,Math.min(tabs.length-1,current + (dx < 0 ? 1 : -1))); setInfoTab(tabs[next]); setActiveAuctionSection(tabs[next]); }}>
+              {infoTab === "players" && (
+                <div>
+                  <div className="mb-4 flex flex-wrap items-end justify-between gap-2"><div><p className="eyebrow">THE PLAYER MARKET</p><h4 className="h-display mt-1 text-xl">Every player in the auction</h4><p className="mt-1 text-xs text-muted">Check who is coming up, who has been sold and each final price.</p></div><span className="chip">{trackedLots.length} players</span></div>
+                  <div className="mb-3 flex flex-col gap-2 sm:flex-row"><input aria-label="Search auction players" className="input min-w-0 flex-1" placeholder="Search player or role…" value={playerPoolSearch} onChange={(event) => setPlayerPoolSearch(event.target.value)} /><div className="flex gap-1.5 overflow-x-auto pb-1">{["All","Batter","Bowler","All-rounder","Wicketkeeper"].map((role) => <button key={role} type="button" onClick={() => setPlayerPoolFilter(role)} aria-pressed={playerPoolFilter === role} className={"shrink-0 rounded-lg border px-3 py-2 text-[10px] font-black " + (playerPoolFilter === role ? "border-violet/50 bg-violet/20 text-lavender" : "border-white/10 bg-white/[.03] text-white/55")}>{role}</button>)}</div></div>
+                  <div className="mb-3 grid grid-cols-3 gap-2">{([["upcoming","UPCOMING",trackedLots.filter((lot) => lot.status === "upcoming").length],["sold","SOLD",trackedLots.filter((lot) => lot.status === "sold").length],["unsold","UNSOLD",trackedLots.filter((lot) => lot.status === "unsold").length]] as const).map(([key,label,count]) => <button key={key} type="button" onClick={() => setLotTab(key)} aria-pressed={lotTab === key} className={"rounded-xl border px-2 py-2 text-center " + (lotTab === key ? "border-violet/50 bg-violet/15" : "border-white/10 bg-white/[.025]")}><b className="block text-sm">{count}</b><span className="text-[9px] font-black tracking-wider text-muted">{label}</span></button>)}</div>
+                  <div className="space-y-2">{trackedLots.filter(({player: item,status}) => status === lotTab && (playerPoolFilter === "All" || item.role === playerPoolFilter) && (item.name + " " + item.country + " " + item.role).toLowerCase().includes(playerPoolSearch.trim().toLowerCase())).map(({player: item,status},index) => { const winningPick = data.members.flatMap((member) => member.squad.map((pick) => ({member,pick}))).find(({pick}) => pick.playerId === item.id); return <article key={item.id} className="flex items-center gap-3 rounded-xl border border-white/[.08] bg-white/[.025] p-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-violet/10 text-[10px] font-black text-lavender">{String(index+1).padStart(2,"0")}</span><div className="min-w-0 flex-1"><p className="truncate text-xs font-black">{item.name}</p><p className="mt-1 truncate text-[9px] uppercase tracking-wider text-muted">{item.country} · {item.role}</p>{winningPick && <p className="mt-1 truncate text-[10px] font-bold" style={{color:winningPick.member.teamColor || teamColor(winningPick.member.teamName)}}>Won by {winningPick.member.teamName}</p>}</div><div className="shrink-0 text-right"><b className="block text-xs text-lavender">{winningPick ? money(winningPick.pick.price,data.settings.budget) : money(item.basePrice,data.settings.budget)}</b><span className="text-[8px] font-black uppercase tracking-wider text-muted">{winningPick ? "SOLD PRICE" : status === "unsold" ? "UNSOLD" : "BASE PRICE"}</span></div></article>; })}{trackedLots.filter(({player:item,status}) => status === lotTab && (playerPoolFilter === "All" || item.role === playerPoolFilter) && (item.name + " " + item.country + " " + item.role).toLowerCase().includes(playerPoolSearch.trim().toLowerCase())).length === 0 && <p className="rounded-xl border border-dashed border-white/10 py-10 text-center text-xs text-muted">No players in this section match your filters.</p>}</div>
+                </div>
+              )}
               {infoTab === "activity" && (
                 <div>
                   <div className="mb-4 flex items-center justify-between"><div><p className="eyebrow">LIVE FEED</p><h4 className="h-display mt-1 text-xl">The bidding war</h4></div><span className="chip">{data.bids.length} bids</span></div>
@@ -403,7 +412,7 @@ export function AuctionRoom({ code }: { code: string }) {
 
 
       {data.status === "live" && <nav className="auction-mobile-nav" aria-label="Auction sections">
-        {([["auction","Auc","Gavel"],["squads","Squads","Users"],["activity","Activity","Activity"],["managers","Board","Trophy"]] as const).map(([tab,label,icon]) => { const Icon = icon === "Gavel" ? Gavel : icon === "Users" ? Users : icon === "Activity" ? Activity : Trophy; const active = activeAuctionSection === tab; return <button key={tab} type="button" className={active ? "is-active" : ""} onClick={() => { setActiveAuctionSection(tab); if(tab === "auction") { window.scrollTo({top:0,behavior:"smooth"}); return; } setInfoTab(tab); document.getElementById("auction-league-hub")?.scrollIntoView({behavior:"smooth",block:"start"}); }}><Icon/><span>{label}</span></button>; })}
+        {([["auction","Live","Gavel"],["players","Players","Users"],["squads","Squads","Briefcase"],["activity","Activity","Activity"],["managers","Board","Trophy"]] as const).map(([tab,label,icon]) => { const Icon = icon === "Gavel" ? Gavel : icon === "Users" ? Users : icon === "Briefcase" ? BriefcaseBusiness : icon === "Activity" ? Activity : Trophy; const active = activeAuctionSection === tab; return <button key={tab} type="button" className={active ? "is-active" : ""} onClick={() => { setActiveAuctionSection(tab); if(tab === "auction") { window.scrollTo({top:0,behavior:"smooth"}); return; } setInfoTab(tab); document.getElementById("auction-league-hub")?.scrollIntoView({behavior:"smooth",block:"start"}); }}><Icon/><span>{label}</span></button>; })}
       </nav>}
       <footer className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[.07] bg-white/[.02] px-4 py-3 text-[10px] text-muted"><span className="flex items-center gap-2"><Clock3 className="h-3.5 w-3.5" /> Server-validated bidding · 10-second auto-close</span><span>Virtual in-game purse only · No cash prizes</span></footer>
     </div>
