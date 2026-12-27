@@ -848,7 +848,7 @@ body:has(.auction-mobile-nav) nav[aria-label="Main"] {display:none!important;}
   .auction-theme .auction-live-preview {margin:.85rem .85rem 1rem;}
   .auction-theme #auction-league-hub {margin:0 .85rem 1rem!important;}
   .auction-theme .auction-mobile-nav {
-    position:fixed;z-index:70;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);
+    position:fixed;z-index:70;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
     padding:.5rem .45rem max(.5rem,env(safe-area-inset-bottom));
     border-top:1px solid #60317f;background:rgba(13,6,29,.96);backdrop-filter:blur(18px);
     box-shadow:0 -12px 35px #06021499;
