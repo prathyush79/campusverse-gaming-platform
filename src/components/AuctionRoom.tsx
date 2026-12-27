@@ -11,7 +11,7 @@ type Member = { id: string; userId: string; displayName: string; teamName: strin
 type RoomData = {
   code: string; name: string; status: string; hostId: string; isHost: boolean;
   settings: { budget: number; squadSize: number; increment: number; timerSeconds: number };
-  state: { lotIndex: number; currentBid: number; currentBidderMemberId: string | null; endsAt: number | null; pausedAt?: number | null; pausedRemainingMs?: number | null; playerIds: string[]; soldPlayerIds: string[]; unsoldPlayerIds: string[] };
+  state: { lotIndex: number; currentBid: number; currentBidderMemberId: string | null; endsAt: number | null; pausedAt?: number | null; pausedRemainingMs?: number | null; playerIds: string[]; soldPlayerIds: string[]; unsoldPlayerIds: string[]; rtmPending?: { playerId: string; price: number; winnerMemberId: string; expiresAt: number } | null; rtmUses?: Record<string, number> };
   currentPlayer: Player | null; members: Member[]; myMemberId: string;
   bids: { amount: number; playerId: string; teamName: string; teamColor: string; createdAt: string }[]; players: Player[];
 };
@@ -104,7 +104,7 @@ export function AuctionRoom({ code }: { code: string }) {
     return (data.state.playerIds ?? []).map((id, index) => ({ player: data.players.find((item) => item.id === id), status: sold.has(id) ? "sold" as const : unsold.has(id) ? "unsold" as const : index > data.state.lotIndex ? "upcoming" as const : "upcoming" as const })).filter((item): item is { player: Player; status: "upcoming" | "sold" | "unsold" } => Boolean(item.player));
   }, [data]);
   const visibleLots = trackedLots.filter((item) => item.status === lotTab && (item.player.name.toLowerCase().includes(lotSearch.toLowerCase()) || item.player.role.toLowerCase().includes(lotSearch.toLowerCase())));
-  const liveRemaining = data?.state?.pausedAt ? Math.max(0, Math.ceil((data.state.pausedRemainingMs ?? 0) / 1000)) : data?.state?.endsAt ? Math.max(0, Math.ceil((data.state.endsAt - now) / 1000)) : 0;
+  const liveRemaining = data?.state?.rtmPending ? Math.max(0, Math.ceil((data.state.rtmPending.expiresAt - now) / 1000)) : data?.state?.pausedAt ? Math.max(0, Math.ceil((data.state.pausedRemainingMs ?? 0) / 1000)) : data?.state?.endsAt ? Math.max(0, Math.ceil((data.state.endsAt - now) / 1000)) : 0;
   useEffect(() => {
     const bid = data?.state?.currentBid ?? 0; const sold = data?.state?.soldPlayerIds?.length ?? 0; const unsold = data?.state?.unsoldPlayerIds?.length ?? 0;
     if (lastBidRef.current !== null && bid !== lastBidRef.current && bid > 0) playSound("bid");
@@ -200,8 +200,11 @@ export function AuctionRoom({ code }: { code: string }) {
   const state = data.state;
   const player = data.currentPlayer;
   const isPaused = Boolean(state.pausedAt);
-  const remaining = isPaused ? Math.max(0, Math.ceil((state.pausedRemainingMs ?? 0) / 1000)) : state.endsAt ? Math.max(0, Math.ceil((state.endsAt - now) / 1000)) : 0;
+  const remaining = state.rtmPending ? Math.max(0, Math.ceil((state.rtmPending.expiresAt - now) / 1000)) : isPaused ? Math.max(0, Math.ceil((state.pausedRemainingMs ?? 0) / 1000)) : state.endsAt ? Math.max(0, Math.ceil((state.endsAt - now) / 1000)) : 0;
   const leader = data.members.find((member) => member.id === state.currentBidderMemberId);
+  const rtmUsed = state.rtmUses?.[data.myMemberId] ?? 0;
+  const rtmAvailable = 2 - rtmUsed;
+  const canUseRtm = Boolean(state.rtmPending && state.rtmPending.winnerMemberId !== data.myMemberId && rtmAvailable > 0 && mine && mine.squad.length < data.settings.squadSize && mine.budgetRemaining >= state.rtmPending.price + Math.max(0, data.settings.squadSize - mine.squad.length - 1) * 2);
   const mine = data.members.find((member) => member.id === data.myMemberId);
   const storedIncrement = 0.2;
   const nextBid = state.currentBid === 0 ? (player?.basePrice ?? 2) : state.currentBid + storedIncrement;
@@ -326,6 +329,7 @@ export function AuctionRoom({ code }: { code: string }) {
                   <div className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-white/[.04] px-3 py-2"><div className="flex min-w-0 items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: leader ? (leader.teamColor || teamColor(leader.teamName)) : "#ffffff40", boxShadow: leader ? `0 0 14px ${(leader.teamColor || teamColor(leader.teamName))}88` : "none" }} /><Crown className="h-4 w-4 text-amber-300" /><div className="min-w-0"><p className="text-[9px] font-bold uppercase tracking-widest text-muted">Highest bidder</p><p className="truncate text-sm font-black">{leader?.teamName ?? "Opening bid awaits"}</p><p className="text-[10px] text-muted">{leader ? `${leader.displayName} is leading this player` : "Be the first to bid"}</p></div></div>{leader && <span className="chip" style={{ borderColor: `${leader.teamColor || teamColor(leader.teamName)}88`, color: leader.teamColor || teamColor(leader.teamName) }}>LEADING</span>}</div>
                 </div>
                 <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#ffb52e]/30 bg-[#ffb52e]/10 px-3 py-3"><div><p className="text-[10px] font-black uppercase tracking-widest text-[#ffd65a]">Fixed bid increment</p><p className="mt-1 text-xs text-white/65">Every valid raise increases the bid by ₹20 lakh.</p></div><strong className="shrink-0 text-sm text-white">+₹0.20 Cr</strong></div><button className="btn btn-primary relative mt-3 w-full !min-h-16 text-lg transition-transform active:scale-[.98]" disabled={busy || isPaused || remaining === 0 || !mine || mine.squad.length >= data.settings.squadSize || mine.budgetRemaining < nextBid || leader?.id === data.myMemberId} onClick={() => action("bid", storedIncrement)}><Gavel className="h-5 w-5" /> {isPaused ? "AUCTION PAUSED" : leader?.id === data.myMemberId ? "You hold the top bid" : "BID " + money(nextBid, data.settings.budget)} <Zap className="h-4 w-4" /></button>
+                {state.rtmPending && <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-[#ffb52e]/35 bg-[#ffb52e]/10 px-3 py-2"><div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-wider text-[#ffd65a]">RTM window · {remaining}s</p><p className="text-[10px] text-white/65">Claim at {money(state.rtmPending.price,data.settings.budget)} · {rtmAvailable} cards left</p></div>{canUseRtm && <button type="button" className="shrink-0 rounded-lg border border-[#ffcf48]/60 bg-gradient-to-r from-[#ff8a32] to-[#ffd83d] px-3 py-2 text-xs font-black text-[#28102f] shadow-[0_0_16px_#ff9b3855]" disabled={busy} onClick={() => action("rtm")}>USE RTM</button>}{state.rtmPending.winnerMemberId === data.myMemberId && <span className="shrink-0 text-[10px] font-black text-white/65">YOUR BID LEADS</span>}{!canUseRtm && state.rtmPending.winnerMemberId !== data.myMemberId && <span className="shrink-0 text-[9px] font-bold text-white/55">NOT AVAILABLE</span>}</div>}
                 <p className="mt-2 text-center text-[10px] text-muted">{money(mine?.budgetRemaining ?? 0, data.settings.budget)} available · {mine?.squad.length ?? 0}/{data.settings.squadSize} signed</p>
                 <p className="mt-3 text-center text-[10px] font-semibold text-muted">{isPaused ? "TIMER FROZEN · Waiting for the host to resume." : "AUTO-CLOSE · Highest bidder wins when the 10-second timer expires."}</p>
                 {data.isHost && <button type="button" className="btn btn-ghost mt-2 w-full !border !border-rose-400/25 !text-rose-300 hover:!bg-rose-400/10" disabled={busy} onClick={() => { if (window.confirm("Mark " + (player?.name ?? "this player") + " as UNSOLD and move to the next player?")) void action("unsold"); }}>Mark player UNSOLD</button>}
