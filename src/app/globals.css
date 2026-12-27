@@ -1022,3 +1022,21 @@ body:has(.auction-mobile-nav) nav[aria-label="Main"] {display:none!important;}
   .auction-theme #auction-league-hub{margin:0 .65rem .65rem!important}
   .auction-theme .auction-live-dock{bottom:4.55rem}
 }
+
+
+/* Compact live auction moments and sale reveal */
+.auction-moment-message{display:flex;flex-direction:column;gap:.28rem;margin:.45rem auto;max-width:96%;padding:.65rem .8rem;border:1px solid #ffd65a38;border-radius:.9rem;background:linear-gradient(110deg,#ffd65a12,#ff4e9110);text-align:center}
+.auction-moment-message>span{color:#ffd65a;font-size:.58rem;font-weight:950;letter-spacing:.18em}
+.auction-moment-message>b{color:#fff;font-size:.78rem;line-height:1.4}
+.auction-moment-message>small{color:#ffffff70;font-size:.58rem}
+.auction-sale-reveal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:1.25rem;background:#080311c9;backdrop-filter:blur(9px);animation:auction-reveal-fade .2s ease-out}
+.auction-sale-reveal-card{position:relative;display:flex;width:min(100%,23rem);flex-direction:column;align-items:center;gap:.7rem;overflow:hidden;border:1px solid #ffcf5a88;border-radius:1.5rem;padding:1.7rem 1.25rem;background:radial-gradient(ellipse at 50% 0%,#ff4e9140,transparent 55%),linear-gradient(145deg,#251039,#10091f 72%);box-shadow:0 0 70px #ff4e9133,0 20px 80px #0009;text-align:center;animation:auction-reveal-pop .42s cubic-bezier(.2,.85,.25,1.2)}
+.auction-sale-kicker{color:#ffd65a;font-size:.62rem;font-weight:950;letter-spacing:.2em}
+.auction-sale-check{display:grid;width:3.4rem;height:3.4rem;place-items:center;border:1px solid #ffd65a88;border-radius:50%;background:#ffd65a18;color:#ffd65a;font-size:2rem;font-weight:900;box-shadow:0 0 35px #ffd65a30}
+.auction-sale-reveal-card h2{color:#fff;font-size:1.65rem;font-weight:950;line-height:1.1}
+.auction-sale-reveal-card p{color:#ffffffa8;font-size:.85rem}
+.auction-sale-reveal-card p b{color:#ff9abf}
+.auction-sale-reveal-card>strong{color:#ffd65a;font-size:1.7rem;font-weight:950}
+@keyframes auction-reveal-fade{from{opacity:0}to{opacity:1}}
+@keyframes auction-reveal-pop{from{opacity:0;transform:translateY(14px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.auction-sale-reveal,.auction-sale-reveal-card{animation:none}}
