@@ -967,3 +967,28 @@ body:has(.auction-mobile-nav) nav[aria-label="Main"] {display:none!important;}
 .auction-theme .auction-awards-grid article strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffd65a;font-size:.9rem;font-weight:1000}
 .auction-theme .auction-awards-grid article small{color:#a99ab9;font-size:.65rem}
 @media(max-width:520px){.auction-theme .auction-awards-grid{grid-template-columns:1fr}.auction-theme .auction-awards-grid article{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.65rem;align-items:center}.auction-theme .auction-awards-grid article>span{grid-row:1/4}.auction-theme .auction-awards-grid article p,.auction-theme .auction-awards-grid article strong,.auction-theme .auction-awards-grid article small{grid-column:2}}
+
+
+/* Compact live auction dock keeps bidding visible while browsing squads. */
+.auction-theme .auction-live-dock{display:none}
+@media(max-width:640px){
+  .auction-theme .auction-rivalry-panel{display:none!important}
+  .auction-theme .auction-live-preview{margin:.5rem .85rem .65rem;padding:.55rem .7rem}
+  .auction-theme .auction-live-preview-head{padding-bottom:.35rem}
+  .auction-theme .auction-live-preview-row{min-height:2.55rem}
+  .auction-theme .auction-live-preview-row:nth-child(n+3){display:none}
+  .auction-theme .auction-live-dock{
+    position:fixed;z-index:69;left:.55rem;right:.55rem;bottom:4.8rem;
+    display:grid;grid-template-columns:minmax(0,1.5fr) auto auto auto;align-items:center;gap:.55rem;
+    padding:.55rem .65rem;border:1px solid #a94d9b;border-radius:1rem;
+    background:linear-gradient(110deg,rgba(35,14,55,.98),rgba(75,15,73,.98));
+    box-shadow:0 8px 28px #05010dcc,0 0 18px #ff329933;backdrop-filter:blur(16px)
+  }
+  .auction-theme .auction-live-dock-player,.auction-theme .auction-live-dock-metric{display:flex;min-width:0;flex-direction:column;gap:.12rem}
+  .auction-theme .auction-live-dock-player span,.auction-theme .auction-live-dock-metric span{color:#d7a8d8;font-size:.48rem;font-weight:1000;letter-spacing:.12em}
+  .auction-theme .auction-live-dock-player strong{overflow:hidden;color:#fff;font-size:.7rem;font-weight:1000;text-overflow:ellipsis;white-space:nowrap}
+  .auction-theme .auction-live-dock-metric strong{color:#ffda55;font-size:.68rem;font-weight:1000;white-space:nowrap}
+  .auction-theme .auction-live-dock button{min-height:2.35rem;padding:0 .72rem;border-radius:.7rem;color:#27102f;background:linear-gradient(100deg,#ffb52e,#ffda45);font-size:.65rem;font-weight:1000;white-space:nowrap}
+  .auction-theme .auction-live-dock button:disabled{opacity:.55;filter:saturate(.5)}
+  .auction-theme:has(.auction-live-dock) .auction-mobile-nav{padding-top:.38rem}
+}
