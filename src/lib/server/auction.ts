@@ -71,6 +71,7 @@ async function settleExpiredAuctionLot(codeRaw: string) {
       const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>), timerSeconds: 10 };
       const completed = updatedMembers.length > 0 && updatedMembers.every((m) => (m.squad as SquadPick[]).length >= settings.squadSize) || state.lotIndex >= state.playerIds.length;
       await tx.update(auctionRooms).set({ status: completed ? "completed" : "live", settings, state: { ...state, endsAt: completed ? null : Date.now() + 10_000 }, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
+      if (completed) await tx.delete(auctionChatMessages).where(eq(auctionChatMessages.roomId, room.id));
       return;
     }
     if (!state.endsAt || now < state.endsAt) return;
@@ -92,6 +93,7 @@ async function settleExpiredAuctionLot(codeRaw: string) {
     const completed = everySquadFull || state.lotIndex >= state.playerIds.length;
     if (completed) {
       await tx.update(auctionRooms).set({ status: "completed", settings, state: { ...state, endsAt: null }, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
+      await tx.delete(auctionChatMessages).where(eq(auctionChatMessages.roomId, room.id));
     } else {
       state.endsAt = Date.now() + 10_000;
       await tx.update(auctionRooms).set({ settings, state, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
@@ -118,7 +120,8 @@ export async function getAuctionRoom(userId: string, codeRaw: string) {
   const currentPlayerId = state.playerIds?.[state.lotIndex];
   const currentPlayer = AUCTION_PLAYERS.find((p) => p.id === currentPlayerId) ?? null;
   const bids = await db.select({ bid: auctionBids, member: auctionMembers }).from(auctionBids).innerJoin(auctionMembers, eq(auctionMembers.id, auctionBids.memberId)).where(eq(auctionBids.roomId, room.id)).orderBy(desc(auctionBids.createdAt)).limit(12);
-  const chat = await db.select({ item: auctionChatMessages, member: auctionMembers }).from(auctionChatMessages).innerJoin(auctionMembers, eq(auctionMembers.id, auctionChatMessages.memberId)).where(eq(auctionChatMessages.roomId, room.id)).orderBy(desc(auctionChatMessages.createdAt)).limit(100);
+  if (room.status === "completed") await db.delete(auctionChatMessages).where(eq(auctionChatMessages.roomId, room.id));
+  const chat = await db.select({ item: auctionChatMessages, member: auctionMembers }).from(auctionChatMessages).innerJoin(auctionMembers, eq(auctionMembers.id, auctionChatMessages.memberId)).where(eq(auctionChatMessages.roomId, room.id)).orderBy(desc(auctionChatMessages.createdAt)).limit(50);
   return {
     code: room.code, name: room.name, status: room.status, hostId: room.hostId, isHost: room.hostId === userId,
     settings: room.settings, state: room.state, currentPlayer,
@@ -283,6 +286,7 @@ export async function advanceAuction(userId: string, codeRaw: string, forceUnsol
     const completed = everySquadFull || state.lotIndex >= state.playerIds.length;
     if (completed) {
       await tx.update(auctionRooms).set({ status: "completed", state: { ...state, endsAt: null }, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
+      await tx.delete(auctionChatMessages).where(eq(auctionChatMessages.roomId, room.id));
     } else {
       state.endsAt = Date.now() + 10_000;
       await tx.update(auctionRooms).set({ state, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
@@ -300,6 +304,7 @@ export async function sendAuctionChatMessage(userId: string, codeRaw: string, me
     if (!room) throw new HttpError("Auction room not found.", 404);
     const [member] = await tx.select().from(auctionMembers).where(and(eq(auctionMembers.roomId, room.id), eq(auctionMembers.userId, userId)));
     if (!member) throw new HttpError("Join this private auction before chatting.", 403);
+    if (room.status === "completed") throw new HttpError("This auction chat has ended.", 400);
     const [saved] = await tx.insert(auctionChatMessages).values({ roomId: room.id, memberId: member.id, message }).returning();
     return { ok: true, id: saved.id };
   });
