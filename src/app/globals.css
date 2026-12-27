@@ -959,3 +959,11 @@ body:has(.auction-mobile-nav) nav[aria-label="Main"] {display:none!important;}
 @keyframes auction-player-reveal{from{opacity:0;transform:translateY(12px) scale(.985);filter:brightness(1.5)}to{opacity:1;transform:translateY(0) scale(1);filter:brightness(1)}}
 @media(max-width:520px){.auction-theme .auction-rivalry-panel{margin:.85rem}.auction-theme .auction-rivalry-grid{grid-template-columns:1fr}.auction-theme .auction-rivalry-grid article{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.55rem;align-items:center}.auction-theme .auction-rivalry-grid article p,.auction-theme .auction-rivalry-grid article strong,.auction-theme .auction-rivalry-grid article small{grid-column:2}.auction-theme .auction-rivalry-icon{grid-row:1/4;align-self:center}}
 @media(prefers-reduced-motion:reduce){.auction-theme .auction-player-spotlight{animation:none}}
+
+.auction-theme .auction-awards-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin-bottom:1rem}
+.auction-theme .auction-awards-grid article{display:flex;min-width:0;flex-direction:column;gap:.3rem;padding:1rem;border:1px solid #70418e;border-radius:1rem;background:linear-gradient(145deg,#211139,#120a27);box-shadow:0 12px 30px #05021255}
+.auction-theme .auction-awards-grid article>span{font-size:1.35rem}
+.auction-theme .auction-awards-grid article p{color:#c8addf;font-size:.58rem;font-weight:1000;letter-spacing:.1em}
+.auction-theme .auction-awards-grid article strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffd65a;font-size:.9rem;font-weight:1000}
+.auction-theme .auction-awards-grid article small{color:#a99ab9;font-size:.65rem}
+@media(max-width:520px){.auction-theme .auction-awards-grid{grid-template-columns:1fr}.auction-theme .auction-awards-grid article{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.65rem;align-items:center}.auction-theme .auction-awards-grid article>span{grid-row:1/4}.auction-theme .auction-awards-grid article p,.auction-theme .auction-awards-grid article strong,.auction-theme .auction-awards-grid article small{grid-column:2}}
