@@ -358,6 +358,7 @@ export function AuctionRoom({ code }: { code: string }) {
               </div>
               <div className="grid grid-cols-5 gap-1 rounded-xl border border-white/[.07] bg-black/25 p-1">
                 {([
+                  ["players", "Players", Gavel, data.players.length],
                   ["activity", "Activity", MessageSquare, data.bids.length],
                   ["squads", "Squads", BriefcaseBusiness, data.members.length],
                   ["managers", "Managers", Users, data.members.length],
