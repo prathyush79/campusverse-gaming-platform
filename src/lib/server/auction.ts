@@ -252,6 +252,7 @@ export async function useAuctionRtm(userId: string, codeRaw: string) {
     const members = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id));
     const completed = members.every((item) => (item.id === member.id ? squad.length + 1 : (item.squad as SquadPick[]).length) >= SETTINGS.squadSize) || state.lotIndex >= state.playerIds.length;
     await tx.update(auctionRooms).set({ status: completed ? "completed" : "live", state: { ...state, endsAt: completed ? null : Date.now() + 10_000 }, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
+     if (completed) await tx.delete(auctionChatMessages).where(eq(auctionChatMessages.roomId, room.id));
     return { ok: true, price: pending.price, remainingRtm: 2 - used - 1 };
   });
 }
