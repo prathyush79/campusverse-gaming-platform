@@ -50,7 +50,9 @@ export function AuctionRoom({ code }: { code: string }) {
   const [lotSearch, setLotSearch] = useState("");
   const [playerPoolFilter, setPlayerPoolFilter] = useState("All");
   const [playerPoolSearch, setPlayerPoolSearch] = useState("");
-  const [infoTab, setInfoTab] = useState<"players" | "activity" | "squads" | "chat">("players");\n  const [chatDraft, setChatDraft] = useState("");\n  const [chatSending, setChatSending] = useState(false);
+  const [infoTab, setInfoTab] = useState<"players" | "activity" | "squads" | "chat">("players");
+  const [chatDraft, setChatDraft] = useState("");
+  const [chatSending, setChatSending] = useState(false);
   const [activeAuctionSection, setActiveAuctionSection] = useState<"auction" | "players" | "squads" | "activity" | "chat">("auction");
   const [colorBusy, setColorBusy] = useState(false);
   const audioRef = useRef<AudioContext | null>(null);
