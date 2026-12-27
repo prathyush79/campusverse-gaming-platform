@@ -53,6 +53,8 @@ export function AuctionRoom({ code }: { code: string }) {
   const [infoTab, setInfoTab] = useState<"players" | "activity" | "squads" | "chat">("chat");
   const [chatDraft, setChatDraft] = useState("");
   const [chatSending, setChatSending] = useState(false);
+  const [saleReveal, setSaleReveal] = useState<{ playerName: string; teamName: string; price: number } | null>(null);
+  const saleRevealTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const [activeAuctionSection, setActiveAuctionSection] = useState<"auction" | "players" | "squads" | "activity" | "chat">("auction");
   const [colorBusy, setColorBusy] = useState(false);
@@ -112,10 +114,20 @@ export function AuctionRoom({ code }: { code: string }) {
     const bid = data?.state?.currentBid ?? 0; const sold = data?.state?.soldPlayerIds?.length ?? 0; const unsold = data?.state?.unsoldPlayerIds?.length ?? 0;
     if (lastBidRef.current !== null && bid !== lastBidRef.current && bid > 0) playSound("bid");
     if (lastSoldRef.current !== null && sold !== lastSoldRef.current) playSound("sold");
+    if (lastSoldRef.current !== null && sold > lastSoldRef.current && data) {
+      const playerId = data.state.soldPlayerIds[data.state.soldPlayerIds.length - 1];
+      const soldPlayer = data.players.find((item) => item.id === playerId);
+      const signed = data.members.flatMap((member) => member.squad.map((pick) => ({ member, pick }))).find(({ pick }) => pick.playerId === playerId);
+      if (soldPlayer && signed) {
+        setSaleReveal({ playerName: soldPlayer.name, teamName: signed.member.teamName, price: signed.pick.price });
+        if (saleRevealTimer.current) clearTimeout(saleRevealTimer.current);
+        saleRevealTimer.current = setTimeout(() => setSaleReveal(null), 3200);
+      }
+    }
     if (lastUnsoldRef.current !== null && unsold !== lastUnsoldRef.current) playSound("unsold");
     if (lastSecondRef.current !== null && liveRemaining !== lastSecondRef.current && liveRemaining > 0 && liveRemaining <= 5) playSound("tick");
     lastBidRef.current = bid; lastSoldRef.current = sold; lastUnsoldRef.current = unsold; lastSecondRef.current = liveRemaining;
-  }, [data?.state?.currentBid, data?.state?.soldPlayerIds?.length, data?.state?.unsoldPlayerIds?.length, liveRemaining, soundOn]);
+  }, [data?.state?.currentBid, data?.state?.soldPlayerIds?.length, data?.state?.unsoldPlayerIds?.length, liveRemaining, soundOn, data?.members, data?.players]);
 
   const inFinalCountdown = liveRemaining > 0 && liveRemaining <= 3;
   useEffect(() => { if (infoTab === "chat") { const node = chatScrollRef.current; if (node) node.scrollTop = node.scrollHeight; } }, [data?.chat.length, infoTab]);
@@ -189,6 +201,18 @@ export function AuctionRoom({ code }: { code: string }) {
     } finally { setBusy(false); }
   }
 
+  async function sendQuickReaction(emoji: string) {
+    if (!data || chatSending) return;
+    const message = "__REACTION__:" + emoji;
+    const optimisticId = "local-reaction-" + Date.now();
+    const optimistic = { id: optimisticId, memberId: data.myMemberId, teamName: mine?.teamName ?? "Your team", displayName: "REACTION", teamColor: mine?.teamColor ?? "#c084fc", message, createdAt: new Date().toISOString() };
+    setData((previous) => previous ? { ...previous, chat: [...previous.chat, optimistic] } : previous);
+    setChatSending(true);
+    try { await call("/api/auction/" + code, { method: "POST", body: JSON.stringify({ action: "chat", message }) }); }
+    catch (e) { setData((previous) => previous ? { ...previous, chat: previous.chat.filter((item) => item.id !== optimisticId) } : previous); setError(e instanceof Error ? e.message : "Reaction could not be sent."); }
+    finally { setChatSending(false); }
+  }
+
   async function playSquad(opponentMemberId: string) {
     setBusy(true); setError("");
     try {
@@ -242,6 +266,7 @@ export function AuctionRoom({ code }: { code: string }) {
       </header>}
 
       {error && <p className="notice notice-danger" role="alert">{error}</p>}
+      {saleReveal && <div className="auction-sale-reveal" role="status" aria-live="polite"><div className="auction-sale-reveal-card"><span className="auction-sale-kicker">HAMMER DOWN · PLAYER SOLD</span><span className="auction-sale-check">✓</span><h2>{saleReveal.playerName}</h2><p>Signed by <b>{saleReveal.teamName}</b></p><strong>{money(saleReveal.price, data.settings.budget)}</strong></div></div>}
 
       {data.status === "waiting" ? (
         <section className="space-y-5">
@@ -390,10 +415,11 @@ export function AuctionRoom({ code }: { code: string }) {
                 <div className="flex min-h-[40vh] flex-col">
                   <div className="mb-3 flex items-center justify-between gap-3"><div><p className="eyebrow">ROOM CONVERSATION</p><h4 className="h-display mt-1 text-xl">Auction chat</h4><p className="mt-1 text-xs text-muted">Talk tactics, celebrate signings and react live.</p></div><span className="chip">{data.members.length} managers</span></div>
                   <div ref={chatScrollRef} className="flex-1 space-y-2 overflow-y-auto rounded-xl border border-white/[.08] bg-[#090617]/45 p-2" style={{maxHeight:"min(42vh,400px)"}}>
-                    {data.chat.map((message) => { const own = message.memberId === data.myMemberId; const color = message.teamColor || teamColor(message.teamName); return <div key={message.id} className={"flex "+(own?"justify-end":"justify-start")}><div className={"max-w-[88%] rounded-xl px-2.5 py-2 "+(own?"rounded-br-md bg-gradient-to-br from-[#6b36a2]/90 to-[#3c205f]/95":"rounded-bl-md border border-white/[.08] bg-white/[.055]")}><div className="mb-1 flex items-center gap-2"><span className="text-[10px] font-black" style={{color}}>{own?"You":message.displayName}</span><span className="max-w-[130px] truncate text-[9px] text-white/45">{message.teamName}</span></div><p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-white/90">{message.message}</p><p className="mt-1 text-right text-[9px] text-white/40">{new Date(message.createdAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</p></div></div>; })}
+                    {data.chat.map((message) => { const own = message.memberId === data.myMemberId; const color = message.teamColor || teamColor(message.teamName); const isMoment = message.message.startsWith("__MOMENT__:"); const isReaction = message.message.startsWith("__REACTION__:"); const parts = isMoment ? message.message.slice("__MOMENT__:".length).split("|") : []; const reaction = isReaction ? message.message.slice("__REACTION__:".length) : ""; return isMoment ? <div key={message.id} className="auction-moment-message"><span>✦ AUCTION MOMENT</span><b>{parts[0] === "BID" ? `${parts[1]} raised ${money(Number(parts[3]), data.settings.budget)} for ${parts[2]}` : parts[0] === "SOLD" ? `${parts[2]} SOLD to ${parts[1]} · ${money(Number(parts[3]), data.settings.budget)}` : parts[0] === "RTM" ? `${parts[2]} CLAIMED by ${parts[1]} using RTM · ${money(Number(parts[3]), data.settings.budget)}` : `${parts[1]} went UNSOLD`}</b><small>{new Date(message.createdAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</small></div> : isReaction ? <div key={message.id} className="flex items-center gap-2 px-2 py-1"><span className="text-2xl">{reaction}</span><span className="text-[10px] font-bold" style={{color}}>{message.teamName}</span></div> : <div key={message.id} className={"flex "+(own?"justify-end":"justify-start")}><div className={"max-w-[88%] rounded-xl px-2.5 py-2 "+(own?"rounded-br-md bg-gradient-to-br from-[#6b36a2]/90 to-[#3c205f]/95":"rounded-bl-md border border-white/[.08] bg-white/[.055]")}><div className="mb-1 flex items-center gap-2"><span className="text-[10px] font-black" style={{color}}>{own?"You":message.displayName}</span><span className="max-w-[130px] truncate text-[9px] text-white/45">{message.teamName}</span></div><p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-white/90">{message.message}</p><p className="mt-1 text-right text-[9px] text-white/40">{new Date(message.createdAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</p></div></div>; })}
                     {data.chat.length===0 && <div className="grid min-h-[20vh] place-items-center text-center"><div><MessageCircle className="mx-auto h-8 w-8 text-lavender/60"/><p className="mt-3 text-sm font-bold">The room is quiet… for now</p><p className="mt-1 text-xs text-muted">Send the first message and get the chat going.</p></div></div>}
                   </div>
                   <form className="mt-2 flex items-end gap-2 rounded-xl border border-violet/25 bg-black/25 p-1.5" onSubmit={async (event)=>{event.preventDefault();const message=chatDraft.trim();if(!message||chatSending||!data)return;const optimisticId="local-"+Date.now();const optimistic={id:optimisticId,memberId:data.myMemberId,teamName:mine?.teamName??"Your team",displayName:"You",teamColor:mine?.teamColor??"#c084fc",message,createdAt:new Date().toISOString()};setChatDraft("");setData(previous=>previous?{...previous,chat:[...previous.chat,optimistic]}:previous);setChatSending(true);try{await call("/api/auction/"+code,{method:"POST",body:JSON.stringify({action:"chat",message})});}catch(e){setData(previous=>previous?{...previous,chat:previous.chat.filter(item=>item.id!==optimisticId)}:previous);setChatDraft(message);setError(e instanceof Error?e.message:"Message could not be sent. Please retry.");}finally{setChatSending(false);}}}>
+                    <div className="flex shrink-0 items-center gap-1">{["🔥","👏","😂","💜"].map((emoji) => <button key={emoji} type="button" onClick={() => void sendQuickReaction(emoji)} disabled={chatSending} aria-label={"Send " + emoji + " reaction"} className="grid h-9 w-8 place-items-center rounded-lg bg-white/[.06] text-base transition hover:bg-violet/20 active:scale-90 disabled:opacity-40">{emoji}</button>)}</div>
                     <textarea aria-label="Write a chat message" value={chatDraft} onChange={(event)=>setChatDraft(event.target.value.slice(0,500))} onKeyDown={(event)=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();(event.currentTarget.form as HTMLFormElement)?.requestSubmit();}}} rows={1} maxLength={500} placeholder="Message everyone in this auction…" className="max-h-28 min-h-11 min-w-0 flex-1 resize-y bg-transparent px-3 py-3 text-sm text-white outline-none placeholder:text-white/35"/>
                     <button type="submit" disabled={chatSending||!chatDraft.trim()} aria-label="Send message" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#ff4e91] to-[#ff9a35] text-[#240d2e] shadow-[0_0_18px_#ff4e9155] disabled:opacity-40"><Send className="h-4 w-4"/></button>
                   </form>
