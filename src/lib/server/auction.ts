@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { auctionBids, auctionMembers, auctionRooms, users, type User } from "@/db/schema";
+import { auctionBids, auctionChatMessages, auctionMembers, auctionRooms, users, type User } from "@/db/schema";
 import { AUCTION_PLAYERS } from "@/lib/auction/players";
 import { HttpError } from "@/lib/server/http";
 
@@ -117,14 +117,14 @@ export async function getAuctionRoom(userId: string, codeRaw: string) {
   const state = room.state as AuctionState;
   const currentPlayerId = state.playerIds?.[state.lotIndex];
   const currentPlayer = AUCTION_PLAYERS.find((p) => p.id === currentPlayerId) ?? null;
-  const bids = await db.select({ bid: auctionBids, member: auctionMembers }).from(auctionBids).innerJoin(auctionMembers, eq(auctionMembers.id, auctionBids.memberId)).where(eq(auctionBids.roomId, room.id)).orderBy(desc(auctionBids.createdAt)).limit(12);
+  const bids = await db.select({ bid: auctionBids, member: auctionMembers }).from(auctionBids).innerJoin(auctionMembers, eq(auctionMembers.id, auctionBids.memberId)).where(eq(auctionBids.roomId, room.id)).orderBy(desc(auctionBids.createdAt)).limit(12);\n  const chat = await db.select({ item: auctionChatMessages, member: auctionMembers }).from(auctionChatMessages).innerJoin(auctionMembers, eq(auctionMembers.id, auctionChatMessages.memberId)).where(eq(auctionChatMessages.roomId, room.id)).orderBy(desc(auctionChatMessages.createdAt)).limit(100);
   return {
     code: room.code, name: room.name, status: room.status, hostId: room.hostId, isHost: room.hostId === userId,
     settings: room.settings, state: room.state, currentPlayer,
     members: members.map(({ member, user }) => ({ id: member.id, userId: member.userId, displayName: user.displayName, teamName: member.teamName, teamColor: member.teamColor, budgetRemaining: member.budgetRemaining, squad: member.squad as SquadPick[] })),
     myMemberId: mine.member.id,
     bids: bids.map(({ bid, member }) => ({ amount: bid.amount, playerId: bid.playerId, teamName: member.teamName, teamColor: member.teamColor, createdAt: bid.createdAt })),
-    players: AUCTION_PLAYERS,
+    chat: chat.reverse().map(({ item, member }) => ({ id: item.id, memberId: member.id, teamName: member.teamName, displayName: members.find(({member: m}) => m.id === member.id)?.user.displayName ?? member.teamName, teamColor: member.teamColor, message: item.message, createdAt: item.createdAt })),\n    players: AUCTION_PLAYERS,
   };
 }
 
@@ -136,7 +136,7 @@ export async function setAuctionTeamColor(userId: string, codeRaw: string, color
     if (!room) throw new HttpError("Auction room not found.", 404);
     const [member] = await tx.select().from(auctionMembers).where(and(eq(auctionMembers.roomId, room.id), eq(auctionMembers.userId, userId)));
     if (!member) throw new HttpError("Join this private auction first.", 403);
-    await tx.update(auctionMembers).set({ teamColor: color }).where(eq(auctionMembers.id, member.id));
+    if (room.status !== "waiting") throw new HttpError("Team colours are locked once the auction starts.", 400);\n    await tx.update(auctionMembers).set({ teamColor: color }).where(eq(auctionMembers.id, member.id));
     return { ok: true, teamColor: color };
   });
 }
@@ -284,5 +284,19 @@ export async function advanceAuction(userId: string, codeRaw: string, forceUnsol
       await tx.update(auctionRooms).set({ state, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
     }
     return { ok: true, completed };
+  });
+}
+
+
+export async function sendAuctionChatMessage(userId: string, codeRaw: string, messageRaw: string) {
+  const message = messageRaw.trim().slice(0, 500);
+  if (!message) throw new HttpError("Write a message first.", 400);
+  return db.transaction(async (tx) => {
+    const [room] = await tx.select().from(auctionRooms).where(eq(auctionRooms.code, codeRaw.toUpperCase()));
+    if (!room) throw new HttpError("Auction room not found.", 404);
+    const [member] = await tx.select().from(auctionMembers).where(and(eq(auctionMembers.roomId, room.id), eq(auctionMembers.userId, userId)));
+    if (!member) throw new HttpError("Join this private auction before chatting.", 403);
+    const [saved] = await tx.insert(auctionChatMessages).values({ roomId: room.id, memberId: member.id, message }).returning();
+    return { ok: true, id: saved.id };
   });
 }
