@@ -3,6 +3,7 @@ import {
   boolean,
   index,
   integer,
+  numeric,
   jsonb,
   pgTable,
   primaryKey,
@@ -204,7 +205,7 @@ export const auctionMembers = pgTable("auction_members", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   teamName: text("team_name").notNull(),
   teamColor: text("team_color").notNull().default("#ff7968"),
-  budgetRemaining: integer("budget_remaining").notNull().default(1000),
+  budgetRemaining: numeric("budget_remaining", { precision: 10, scale: 2, mode: "number" }).notNull().default(1000),
   squad: jsonb("squad").notNull().default(sql`'[]'::jsonb`),
   joinedAt: timestamp("joined_at").notNull().defaultNow(),
 }, (t) => [uniqueIndex("auction_members_room_user_unique").on(t.roomId, t.userId), index("auction_members_room_idx").on(t.roomId)]);
@@ -214,6 +215,6 @@ export const auctionBids = pgTable("auction_bids", {
   roomId: uuid("room_id").notNull().references(() => auctionRooms.id, { onDelete: "cascade" }),
   memberId: uuid("member_id").notNull().references(() => auctionMembers.id, { onDelete: "cascade" }),
   playerId: text("player_id").notNull(),
-  amount: integer("amount").notNull(),
+  amount: numeric("amount", { precision: 10, scale: 2, mode: "number" }).notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (t) => [index("auction_bids_room_created_idx").on(t.roomId, t.createdAt)]);
