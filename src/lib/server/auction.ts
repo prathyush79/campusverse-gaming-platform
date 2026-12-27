@@ -82,21 +82,7 @@ async function settleExpiredAuctionLot(codeRaw: string) {
       await tx.update(auctionRooms).set({ state, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
       return;
     }
-    if (state.currentBidderMemberId) {
-      const [winner] = await tx.select().from(auctionMembers).where(eq(auctionMembers.id, state.currentBidderMemberId)).for("update");
-      if (winner) {
-        const squad = winner.squad as SquadPick[];
-        await tx.update(auctionMembers).set({
-          budgetRemaining: winner.budgetRemaining - state.currentBid,
-          squad: [...squad, { playerId, price: state.currentBid }],
-        }).where(eq(auctionMembers.id, winner.id));
-        state.soldPlayerIds.push(playerId);
-      } else {
-        state.unsoldPlayerIds.push(playerId);
-      }
-    } else {
-      state.unsoldPlayerIds.push(playerId);
-    }
+    state.unsoldPlayerIds.push(playerId);
     state.lotIndex += 1;
     state.currentBid = 0;
     state.currentBidderMemberId = null;
