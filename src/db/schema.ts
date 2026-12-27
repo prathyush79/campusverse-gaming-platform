@@ -218,3 +218,12 @@ export const auctionBids = pgTable("auction_bids", {
   amount: numeric("amount", { precision: 10, scale: 2, mode: "number" }).notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (t) => [index("auction_bids_room_created_idx").on(t.roomId, t.createdAt)]);
+
+
+export const auctionChatMessages = pgTable("auction_chat_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  roomId: uuid("room_id").notNull().references(() => auctionRooms.id, { onDelete: "cascade" }),
+  memberId: uuid("member_id").notNull().references(() => auctionMembers.id, { onDelete: "cascade" }),
+  message: text("message").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (t) => [index("auction_chat_room_created_idx").on(t.roomId, t.createdAt)]);
