@@ -317,6 +317,7 @@ export async function sendAuctionChatMessage(userId: string, codeRaw: string, me
     if (!room) throw new HttpError("Auction room not found.", 404);
     const [member] = await tx.select().from(auctionMembers).where(and(eq(auctionMembers.roomId, room.id), eq(auctionMembers.userId, userId)));
     if (!member) throw new HttpError("Join this private auction before chatting.", 403);
+    if (message.startsWith("__MOMENT__:")) throw new HttpError("Auction moments are system messages.", 400);
     if (message.startsWith("__REACTION__:") && !["🔥","👏","😂","💜"].includes(message.slice("__REACTION__:".length))) throw new HttpError("Unsupported reaction.", 400);
     if (room.status === "completed") throw new HttpError("This auction chat has ended.", 400);
     const [saved] = await tx.insert(auctionChatMessages).values({ roomId: room.id, memberId: member.id, message }).returning();
