@@ -117,14 +117,16 @@ export async function getAuctionRoom(userId: string, codeRaw: string) {
   const state = room.state as AuctionState;
   const currentPlayerId = state.playerIds?.[state.lotIndex];
   const currentPlayer = AUCTION_PLAYERS.find((p) => p.id === currentPlayerId) ?? null;
-  const bids = await db.select({ bid: auctionBids, member: auctionMembers }).from(auctionBids).innerJoin(auctionMembers, eq(auctionMembers.id, auctionBids.memberId)).where(eq(auctionBids.roomId, room.id)).orderBy(desc(auctionBids.createdAt)).limit(12);\n  const chat = await db.select({ item: auctionChatMessages, member: auctionMembers }).from(auctionChatMessages).innerJoin(auctionMembers, eq(auctionMembers.id, auctionChatMessages.memberId)).where(eq(auctionChatMessages.roomId, room.id)).orderBy(desc(auctionChatMessages.createdAt)).limit(100);
+  const bids = await db.select({ bid: auctionBids, member: auctionMembers }).from(auctionBids).innerJoin(auctionMembers, eq(auctionMembers.id, auctionBids.memberId)).where(eq(auctionBids.roomId, room.id)).orderBy(desc(auctionBids.createdAt)).limit(12);
+  const chat = await db.select({ item: auctionChatMessages, member: auctionMembers }).from(auctionChatMessages).innerJoin(auctionMembers, eq(auctionMembers.id, auctionChatMessages.memberId)).where(eq(auctionChatMessages.roomId, room.id)).orderBy(desc(auctionChatMessages.createdAt)).limit(100);
   return {
     code: room.code, name: room.name, status: room.status, hostId: room.hostId, isHost: room.hostId === userId,
     settings: room.settings, state: room.state, currentPlayer,
     members: members.map(({ member, user }) => ({ id: member.id, userId: member.userId, displayName: user.displayName, teamName: member.teamName, teamColor: member.teamColor, teamColorChosen: member.teamColorChosen, budgetRemaining: member.budgetRemaining, squad: member.squad as SquadPick[] })),
     myMemberId: mine.member.id,
     bids: bids.map(({ bid, member }) => ({ amount: bid.amount, playerId: bid.playerId, teamName: member.teamName, teamColor: member.teamColor, createdAt: bid.createdAt })),
-    chat: chat.reverse().map(({ item, member }) => ({ id: item.id, memberId: member.id, teamName: member.teamName, displayName: members.find(({member: m}) => m.id === member.id)?.user.displayName ?? member.teamName, teamColor: member.teamColor, message: item.message, createdAt: item.createdAt })),\n    players: AUCTION_PLAYERS,
+    chat: chat.reverse().map(({ item, member }) => ({ id: item.id, memberId: member.id, teamName: member.teamName, displayName: members.find(({member: m}) => m.id === member.id)?.user.displayName ?? member.teamName, teamColor: member.teamColor, message: item.message, createdAt: item.createdAt })),
+    players: AUCTION_PLAYERS,
   };
 }
 
@@ -136,7 +138,9 @@ export async function setAuctionTeamColor(userId: string, codeRaw: string, color
     if (!room) throw new HttpError("Auction room not found.", 404);
     const [member] = await tx.select().from(auctionMembers).where(and(eq(auctionMembers.roomId, room.id), eq(auctionMembers.userId, userId)));
     if (!member) throw new HttpError("Join this private auction first.", 403);
-    if (room.status !== "waiting") throw new HttpError("Team colours are locked once the auction starts.", 400);\n    if (member.teamColorChosen) throw new HttpError("Your team colour has already been chosen.", 400);\n    await tx.update(auctionMembers).set({ teamColor: color, teamColorChosen: true }).where(eq(auctionMembers.id, member.id));
+    if (room.status !== "waiting") throw new HttpError("Team colours are locked once the auction starts.", 400);
+    if (member.teamColorChosen) throw new HttpError("Your team colour has already been chosen.", 400);
+    await tx.update(auctionMembers).set({ teamColor: color, teamColorChosen: true }).where(eq(auctionMembers.id, member.id));
     return { ok: true, teamColor: color };
   });
 }
