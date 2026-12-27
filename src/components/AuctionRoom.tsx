@@ -309,9 +309,9 @@ export function AuctionRoom({ code }: { code: string }) {
 
           </div>
           <section className="auction-live-preview">
-            <div className="auction-live-preview-head"><div><span className="auction-feed-pulse" /> LIVE BIDDING</div><button type="button" onClick={() => { setInfoTab("activity"); document.getElementById("auction-league-hub")?.scrollIntoView({behavior:"smooth",block:"start"}); }}>VIEW ALL <ArrowUpRight className="h-3.5 w-3.5" /></button></div>
+            <div className="auction-live-preview-head"><div><span className="auction-feed-pulse" /> LIVE BIDDING <span className="auction-feed-count">{data.bids.filter((bid) => bid.playerId === player?.id).length} bids</span></div><div className="flex items-center gap-2"><span className="auction-purse-chip"><Wallet className="h-3 w-3" /> {money(mine?.budgetRemaining ?? 0,data.settings.budget)} left</span><button type="button" onClick={() => { setInfoTab("activity"); setActiveAuctionSection("activity"); document.getElementById("auction-league-hub")?.scrollIntoView({behavior:"smooth",block:"start"}); }}>VIEW ALL <ArrowUpRight className="h-3.5 w-3.5" /></button></div></div>
             <div className="auction-live-preview-list">
-              {data.bids.filter((bid) => bid.playerId === player?.id).slice(0,3).map((bid,index) => <div key={bid.createdAt + index} className="auction-live-preview-row"><span className="auction-live-avatar" style={{backgroundColor:bid.teamColor || teamColor(bid.teamName)}}>{bid.teamName.slice(0,1).toUpperCase()}</span><b>{bid.teamName}</b><strong>{money(bid.amount,data.settings.budget)}</strong>{index===0 && <em>LEADING</em>}</div>)}
+              {data.bids.filter((bid) => bid.playerId === player?.id).slice(0,3).map((bid,index) => <div key={bid.createdAt + bid.amount} className={"auction-live-preview-row " + (index===0 ? "is-leading" : "is-recent")}><span className="auction-live-avatar" style={{backgroundColor:bid.teamColor || teamColor(bid.teamName)}}>{bid.teamName.slice(0,1).toUpperCase()}</span><b>{bid.teamName}</b><strong>{money(bid.amount,data.settings.budget)}</strong>{index===0 && <em>LEADING</em>}</div>)}
               {data.bids.filter((bid) => bid.playerId === player?.id).length===0 && <p className="auction-feed-empty">No bids yet. Be the first to make a move.</p>}
             </div>
           </section>
