@@ -136,7 +136,7 @@ export async function setAuctionTeamColor(userId: string, codeRaw: string, color
     if (!room) throw new HttpError("Auction room not found.", 404);
     const [member] = await tx.select().from(auctionMembers).where(and(eq(auctionMembers.roomId, room.id), eq(auctionMembers.userId, userId)));
     if (!member) throw new HttpError("Join this private auction first.", 403);
-    if (room.status !== "waiting") throw new HttpError("Team colours are locked once the auction starts.", 400);\n    await tx.update(auctionMembers).set({ teamColor: color }).where(eq(auctionMembers.id, member.id));
+    if (room.status !== "waiting") throw new HttpError("Team colours are locked once the auction starts.", 400);\n    if (member.teamColorChosen) throw new HttpError("Your team colour has already been chosen.", 400);\n    await tx.update(auctionMembers).set({ teamColor: color, teamColorChosen: true }).where(eq(auctionMembers.id, member.id));
     return { ok: true, teamColor: color };
   });
 }
