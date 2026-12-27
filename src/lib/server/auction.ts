@@ -5,7 +5,7 @@ import { auctionBids, auctionMembers, auctionRooms, users, type User } from "@/d
 import { AUCTION_PLAYERS } from "@/lib/auction/players";
 import { HttpError } from "@/lib/server/http";
 
-const SETTINGS = { teamLimit: 8, minTeams: 2, budget: 120, squadSize: 11, increment: 1, timerSeconds: 10 };
+const SETTINGS = { teamLimit: 8, minTeams: 2, budget: 120, squadSize: 11, increment: 0.2, timerSeconds: 10 };
 const TEAM_COLORS = ["#ff7968", "#55c7a5", "#78a9ff", "#d6a6ff", "#f0bd62", "#68d4df", "#f18ab3", "#b4d77a"] as const;
 type SquadPick = { playerId: string; price: number };
 type AuctionState = { playerIds: string[]; lotIndex: number; currentBid: number; currentBidderMemberId: string | null; endsAt: number | null; pausedAt?: number | null; pausedRemainingMs?: number | null; soldPlayerIds: string[]; unsoldPlayerIds: string[] };
@@ -193,8 +193,7 @@ export async function placeAuctionBid(userId: string, codeRaw: string, increment
     if (squad.length >= SETTINGS.squadSize) throw new HttpError("Your squad is full.");
     if (squad.some((p) => p.playerId === player.id)) throw new HttpError("Your team already owns this player.");
     const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>) };
-    const allowedIncrements = [1, 2, 5, 8, 17, 42];
-    const increment = allowedIncrements.includes(incrementRaw) ? incrementRaw : 1;
+    const increment = 0.2;
     const nextBid = state.currentBid === 0 ? player.basePrice : state.currentBid + increment;
     const remainingSlots = settings.squadSize - squad.length - 1;
     if (member.budgetRemaining - nextBid < remainingSlots * player.basePrice) throw new HttpError("Keep enough budget for the rest of your squad.");
