@@ -124,8 +124,13 @@ export function AuctionRoom({ code }: { code: string }) {
     }
     const active = [...counts.values()].sort((a,b) => b.bids-a.bids || b.spend-a.spend);
     const spenders = [...(data?.members ?? [])].map(member => ({teamName:member.teamName,teamColor:member.teamColor,spent:member.squad.reduce((sum,pick)=>sum+pick.price,0)})).sort((a,b)=>b.spent-a.spent);
-    const bargains = (data?.members ?? []).flatMap(member => member.squad.map(pick => ({teamName:member.teamName,teamColor:member.teamColor,player:data?.players.find(p=>p.id===pick.playerId),price:pick.price}))).sort((a,b)=>a.price-b.price);
-    return { active: active[0], spender: spenders[0], bargain: bargains[0], totalBids: data?.bids.length ?? 0 };
+    const bargains = (data?.members ?? []).flatMap(member => member.squad.map(pick => ({teamName:member.teamName,teamColor:member.teamColor,player:data?.players.find(p=>p.id===pick.playerId),price:pick.price}))).filter(item=>item.player).sort((a,b)=>(a.price/(a.player?.basePrice||1))-(b.price/(b.player?.basePrice||1)));
+    const pairCounts = new Map<string,{teams:string[];count:number}>();
+    const byPlayer = new Map<string,Set<string>>();
+    for(const bid of data?.bids ?? []) { const teams=byPlayer.get(bid.playerId) ?? new Set<string>(); teams.add(bid.teamName); byPlayer.set(bid.playerId,teams); }
+    for(const teams of byPlayer.values()) { const names=[...teams].sort(); for(let i=0;i<names.length;i++) for(let j=i+1;j<names.length;j++){const key=names[i]+"::"+names[j];const item=pairCounts.get(key)??{teams:[names[i],names[j]],count:0};item.count++;pairCounts.set(key,item);} }
+    const battle=[...pairCounts.values()].sort((a,b)=>b.count-a.count)[0];
+    return { active: active[0], spender: spenders[0], bargain: bargains[0], battle, totalBids: data?.bids.length ?? 0 };
   }, [data?.bids, data?.members, data?.players]);
   useEffect(() => {
     refresh();
@@ -269,6 +274,13 @@ export function AuctionRoom({ code }: { code: string }) {
             <p className="mx-auto mt-3 max-w-lg text-sm text-muted">The auction is complete. Check the final team builds, compare your rivals and take your XI into Full Squad hand cricket.</p>
             <div className="mx-auto mt-5 max-w-xs"><p className="label">MATCH LENGTH</p><div className="seg">{[1, 2, 3, 5].map((value) => <button type="button" key={value} data-on={overs === value} aria-pressed={overs === value} onClick={() => setOvers(value)}>{value} ov</button>)}</div></div>
           </div>
+          <div className="auction-awards-grid">
+            {[
+              {label:"BIGGEST SPENDER",value:sortedMembers.slice().sort((a,b)=>b.squad.reduce((n,p)=>n+p.price,0)-a.squad.reduce((n,p)=>n+p.price,0))[0],detail:"Most credits committed"},
+              {label:"DEEPEST PURSE",value:sortedMembers.slice().sort((a,b)=>b.budgetRemaining-a.budgetRemaining)[0],detail:"Most budget left"},
+              {label:"SQUAD BUILDER",value:sortedMembers.slice().sort((a,b)=>b.squad.length-a.squad.length)[0],detail:"Most players signed"}
+            ].map((award,index)=><article key={award.label}><span>{["💸","👑","🧩"][index]}</span><p>{award.label}</p><strong>{award.value?.teamName ?? "—"}</strong><small>{award.detail}</small></article>)}
+          </div>
           <div className="grid gap-4 md:grid-cols-2">{sortedMembers.map((member, index) => {
             const totalSpent = member.squad.reduce((sum, pick) => sum + pick.price, 0);
             const isMine = member.id === data.myMemberId;
@@ -326,7 +338,8 @@ export function AuctionRoom({ code }: { code: string }) {
             <div className="auction-rivalry-grid">
               <article><span className="auction-rivalry-icon">⚡</span><p>MOST ACTIVE</p><strong style={{color:rivalry.active?.teamColor || "#ffbd4a"}}>{rivalry.active?.teamName ?? "No bids yet"}</strong><small>{rivalry.active ? `${rivalry.active.bids} bids in recent feed` : "First bid wins this title"}</small></article>
               <article><span className="auction-rivalry-icon">💰</span><p>BIGGEST SPENDER</p><strong style={{color:rivalry.spender?.teamColor || "#ffbd4a"}}>{rivalry.spender?.teamName ?? "—"}</strong><small>{rivalry.spender ? `${money(rivalry.spender.spent,data.settings.budget)} spent` : "Awaiting signings"}</small></article>
-              <article><span className="auction-rivalry-icon">🏷️</span><p>BEST BARGAIN</p><strong>{rivalry.bargain?.player?.name ?? "Waiting…"}</strong><small>{rivalry.bargain ? `${rivalry.bargain.teamName} · ${money(rivalry.bargain.price,data.settings.budget)}` : "First signing will set the mark"}</small></article>
+              <article><span className="auction-rivalry-icon">🏷️</span><p>BEST VALUE PICK</p><strong>{rivalry.bargain?.player?.name ?? "Waiting…"}</strong><small>{rivalry.bargain ? `${rivalry.bargain.teamName} · ${money(rivalry.bargain.price,data.settings.budget)} vs ${money(rivalry.bargain.player?.basePrice ?? 0,data.settings.budget)} base` : "First signing will set the mark"}</small></article>
+              <article><span className="auction-rivalry-icon">🔥</span><p>TOP BIDDING RIVALRY</p><strong>{rivalry.battle?.teams.join(" × ") ?? "Not yet decided"}</strong><small>{rivalry.battle ? `${rivalry.battle.count} player pools both contested` : "A rivalry starts when two teams chase the same player"}</small></article>
             </div>
           </section>
           <section className="auction-live-preview">
