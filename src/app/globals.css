@@ -878,3 +878,67 @@ body:has(.auction-mobile-nav) nav[aria-label="Main"] {display:none!important;}
   .auction-theme:has(.auction-player-spotlight) .auction-live-preview {max-width:46rem;margin:.9rem auto 1rem;}
   .auction-theme:has(.auction-player-spotlight) #auction-league-hub {max-width:46rem;margin:0 auto 1rem!important;}
 }
+
+
+/* Final auction UX polish: clearer live feedback, purse visibility and motion */
+.auction-theme .auction-live-preview-head > div:first-child {flex-wrap:wrap;}
+.auction-theme .auction-feed-count {
+  display:inline-flex;align-items:center;padding:.18rem .42rem;border-radius:.4rem;
+  color:#8b3268;background:#f4cfe0;font-size:.55rem;font-style:normal;letter-spacing:.04em;
+}
+.auction-theme .auction-purse-chip {
+  display:inline-flex;align-items:center;gap:.28rem;padding:.35rem .5rem;border:1px solid #e8b9d0;
+  border-radius:2rem;color:#7b2858;background:#fff9f2;font-size:.58rem;font-weight:1000;white-space:nowrap;
+}
+.auction-theme .auction-live-preview-row.is-leading {
+  position:relative;background:linear-gradient(90deg,#f5c3dc99,transparent);
+  animation:auction-bid-arrive .32s cubic-bezier(.2,.8,.2,1) both;
+}
+.auction-theme .auction-live-preview-row.is-leading::before {
+  content:"";position:absolute;left:-.9rem;top:0;bottom:0;width:3px;background:#ed2684;
+  box-shadow:0 0 12px #ed2684;
+}
+.auction-theme .auction-live-preview-row.is-leading strong {animation:auction-price-pop .35s ease-out both;}
+.auction-theme .auction-live-preview-row.is-recent {opacity:.86;}
+.auction-theme .auction-player-spotlight {isolation:isolate;}
+.auction-theme .auction-player-spotlight::after {
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 15%,#ffffff12 48%,transparent 68%);
+  transform:translateX(-120%);animation:auction-card-sheen 7s ease-in-out infinite;
+}
+.auction-theme .auction-player-portrait,.auction-theme .auction-player-copy {z-index:1;}
+.auction-theme .auction-ball-stage {isolation:isolate;}
+.auction-theme .auction-ball-stage::before {animation:auction-light-sweep 9s ease-in-out infinite alternate;}
+.auction-theme .auction-countdown-stage {border-radius:1.1rem;}
+.auction-theme .auction-countdown-numbers span.is-current {text-shadow:0 2px 0 #7e145b,0 0 24px #ffffff99;}
+.auction-theme .auction-bid-metrics > .flex.items-end.justify-between > div {
+  transition:border-color .2s ease,transform .2s ease,box-shadow .2s ease;
+}
+.auction-theme .auction-bid-metrics > .flex.items-end.justify-between > div:first-child:has(+ div) {
+  animation:auction-metric-glow 4s ease-in-out infinite;
+}
+.auction-theme .card-spotlight .btn-primary:disabled {filter:saturate(.45);opacity:.68;box-shadow:none!important;}
+.auction-theme .auction-sound:focus-visible,
+.auction-theme .auction-room-code button:focus-visible,
+.auction-theme .auction-mobile-nav button:focus-visible,
+.auction-theme .card-spotlight .btn-primary:focus-visible {
+  outline:3px solid #ffd62e!important;outline-offset:3px;
+}
+@keyframes auction-bid-arrive {from{opacity:.45;transform:translateY(-7px);}to{opacity:1;transform:translateY(0);}}
+@keyframes auction-price-pop {0%{transform:scale(.86);}65%{transform:scale(1.12);}100%{transform:scale(1);}}
+@keyframes auction-card-sheen {0%,65%{transform:translateX(-120%);}85%,100%{transform:translateX(120%);}}
+@keyframes auction-light-sweep {from{opacity:.5;filter:brightness(.8);}to{opacity:1;filter:brightness(1.3);}}
+@keyframes auction-metric-glow {0%,100%{box-shadow:inset 0 1px #ffffff13,0 8px 22px #06021455;}50%{box-shadow:inset 0 1px #ffffff13,0 8px 26px #ff9b1c25,0 0 18px #ff9b1c18;}}
+@media(max-width:390px) {
+ .auction-theme .auction-live-preview-head {align-items:flex-start;}
+ .auction-theme .auction-live-preview-head > div:last-child {gap:.35rem;}
+ .auction-theme .auction-purse-chip {font-size:.52rem;padding:.3rem .38rem;}
+ .auction-theme .auction-live-preview-head button {font-size:.52rem;padding:.34rem .45rem;}
+}
+@media(prefers-reduced-motion:reduce) {
+ .auction-theme .auction-player-spotlight::after,
+ .auction-theme .auction-ball-stage::before,
+ .auction-theme .auction-live-preview-row.is-leading,
+ .auction-theme .auction-live-preview-row.is-leading strong,
+ .auction-theme .auction-bid-metrics > .flex.items-end.justify-between > div:first-child:has(+ div) {animation:none!important;}
+}
