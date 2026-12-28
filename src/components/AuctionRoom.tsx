@@ -53,7 +53,7 @@ export function AuctionRoom({ code }: { code: string }) {
   const [infoTab, setInfoTab] = useState<"players" | "activity" | "squads" | "chat">("chat");
   const [chatDraft, setChatDraft] = useState("");
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
-  const [screenReactions, setScreenReactions] = useState<{ id: number; emoji: string; left: number; drift: number; rotation: number; scale: number }[]>([]);
+  const [screenReactions, setScreenReactions] = useState<{ id: number; emoji: string; left: number; drift: number; rotation: number; scale: number; delay: number; size: number }[]>([]);
   const [saleReveal, setSaleReveal] = useState<{ playerName: string; teamName: string; price: number } | null>(null);
   const saleRevealTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
@@ -68,10 +68,22 @@ export function AuctionRoom({ code }: { code: string }) {
   const lastChatMessageIdRef = useRef<string | null>(null);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   function launchScreenReaction(emoji: string) {
-    const id = Date.now() + Math.random();
-    const reaction = { id, emoji, left: 6 + Math.random() * 88, drift: (Math.random() - 0.5) * 170, rotation: (Math.random() - 0.5) * 34, scale: 0.78 + Math.random() * 0.62 };
-    setScreenReactions((current) => [...current.slice(-22), reaction]);
-    window.setTimeout(() => setScreenReactions((current) => current.filter((item) => item.id !== id)), 2700);
+    // One tap creates a layered fountain instead of a single sticker.
+    // Staggered launches and independent paths make it feel closer to a live social stream.
+    const burst = Array.from({ length: 8 }, (_, index) => ({
+      id: Date.now() + Math.random(),
+      emoji,
+      left: 4 + Math.random() * 92,
+      drift: (Math.random() - 0.5) * 190,
+      rotation: (Math.random() - 0.5) * 48,
+      scale: 0.82 + Math.random() * 0.9,
+      delay: index * 48 + Math.random() * 110,
+      size: 34 + Math.random() * 28,
+    }));
+    setScreenReactions((current) => [...current.slice(-32), ...burst]);
+    burst.forEach((reaction) => {
+      window.setTimeout(() => setScreenReactions((current) => current.filter((item) => item.id !== reaction.id)), 3900 + reaction.delay);
+    });
   }
   function playSound(kind: "bid" | "tick" | "sold" | "unsold" | "chat") {
     if (!soundOn || typeof window === "undefined") return;
@@ -129,7 +141,7 @@ export function AuctionRoom({ code }: { code: string }) {
       if (soldPlayer && signed) {
         setSaleReveal({ playerName: soldPlayer.name, teamName: signed.member.teamName, price: signed.pick.price });
         if (saleRevealTimer.current) clearTimeout(saleRevealTimer.current);
-        saleRevealTimer.current = setTimeout(() => setSaleReveal(null), 3200);
+        saleRevealTimer.current = setTimeout(() => setSaleReveal(null), 1900);
       }
     }
     if (lastUnsoldRef.current !== null && unsold !== lastUnsoldRef.current) playSound("unsold");
@@ -273,7 +285,7 @@ export function AuctionRoom({ code }: { code: string }) {
   return (
     <div className="auction-theme mx-auto max-w-6xl space-y-5 pb-10">
       <div className="auction-reaction-layer" aria-hidden="true">
-        {screenReactions.map((reaction) => <span key={reaction.id} className="auction-screen-reaction" style={{ left: reaction.left + "%", "--reaction-drift": reaction.drift + "px", "--reaction-rotation": reaction.rotation + "deg", "--reaction-scale": reaction.scale } as React.CSSProperties}>{reaction.emoji}</span>)}
+        {screenReactions.map((reaction) => <span key={reaction.id} className="auction-screen-reaction" style={{ left: reaction.left + "%", "--reaction-drift": reaction.drift + "px", "--reaction-rotation": reaction.rotation + "deg", "--reaction-scale": reaction.scale, animationDelay: reaction.delay + "ms", fontSize: reaction.size + "px" } as React.CSSProperties}>{reaction.emoji}</span>)}
       </div>
       <div className="auction-roombar">
         <Link href="/auction" className="auction-back"><ArrowLeft className="h-4 w-4" /><span>AUCTIONS</span></Link>
