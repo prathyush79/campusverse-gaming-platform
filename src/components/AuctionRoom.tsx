@@ -133,7 +133,7 @@ export function AuctionRoom({ code }: { code: string }) {
   }, [data?.state?.currentBid, data?.state?.soldPlayerIds?.length, data?.state?.unsoldPlayerIds?.length, liveRemaining, soundOn, data?.members, data?.players]);
 
   const inFinalCountdown = liveRemaining > 0 && liveRemaining <= 3;
-  useEffect(() => { if (infoTab === "chat") { const node = chatScrollRef.current; if (node) node.scrollTop = node.scrollHeight; } }, [data?.chat.length, infoTab]);
+  useEffect(() => { if (data?.status === "waiting" || infoTab === "chat") { const node = chatScrollRef.current; if (node) node.scrollTop = node.scrollHeight; } }, [data?.chat.length, data?.status, infoTab]);
   useEffect(() => {
     const latest = data?.chat[data.chat.length - 1];
     if (!latest) return;
