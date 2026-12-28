@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Activity, BadgeCheck, BriefcaseBusiness, Clock3, Crown, Gavel, Medal, MessageSquare, Settings2, ShieldCheck, Sparkles, Trophy, Users, Wallet, Zap, Volume2, MessageCircle, Send, VolumeX, Copy, Check } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Activity, BadgeCheck, BriefcaseBusiness, Clock3, Crown, Gavel, Medal, MessageSquare, Settings2, ShieldCheck, Sparkles, Trophy, Users, Wallet, Zap, Volume2, MessageCircle, Send, VolumeX, Copy, Check, Smile } from "lucide-react";
 
 type Player = { id: string; name: string; country: string; role: string; basePrice: number };
 type SquadPick = { playerId: string; price: number };
@@ -53,6 +53,9 @@ export function AuctionRoom({ code }: { code: string }) {
   const [infoTab, setInfoTab] = useState<"players" | "activity" | "squads" | "chat">("chat");
   const [chatDraft, setChatDraft] = useState("");
   const [chatSending, setChatSending] = useState(false);
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [emojiBurst, setEmojiBurst] = useState<{ id: number; emoji: string } | null>(null);
+  const emojiBurstTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [saleReveal, setSaleReveal] = useState<{ playerName: string; teamName: string; price: number } | null>(null);
   const saleRevealTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
@@ -65,18 +68,18 @@ export function AuctionRoom({ code }: { code: string }) {
   const lastUnsoldRef = useRef<number | null>(null);
   const lastSecondRef = useRef<number | null>(null);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
-  function playSound(kind: "bid" | "tick" | "sold" | "unsold") {
+  function playSound(kind: "bid" | "tick" | "sold" | "unsold" | "chat") {
     if (!soundOn || typeof window === "undefined") return;
     const AudioCtor = window.AudioContext;
     if (!AudioCtor) return;
     const ctx = audioRef.current ?? new AudioCtor(); audioRef.current = ctx;
     if (ctx.state === "suspended") void ctx.resume();
-    const notes = kind === "sold" ? [660, 880, 1100] : kind === "unsold" ? [280, 210] : kind === "bid" ? [520, 740] : [440];
+    const notes = kind === "sold" ? [660, 880, 1100] : kind === "unsold" ? [280, 210] : kind === "bid" ? [520, 740] : kind === "chat" ? [620, 820] : [440];
     notes.forEach((frequency, index) => {
       const oscillator = ctx.createOscillator(); const gain = ctx.createGain();
       oscillator.type = kind === "tick" ? "sine" : "triangle"; oscillator.frequency.value = frequency;
       const start = ctx.currentTime + index * (kind === "sold" ? .11 : .055);
-      gain.gain.setValueAtTime(.0001, start); gain.gain.exponentialRampToValueAtTime(kind === "tick" ? .035 : .075, start + .012); gain.gain.exponentialRampToValueAtTime(.0001, start + (kind === "sold" ? .22 : .14));
+      gain.gain.setValueAtTime(.0001, start); gain.gain.exponentialRampToValueAtTime(kind === "tick" ? .025 : kind === "chat" ? .045 : .075, start + .012); gain.gain.exponentialRampToValueAtTime(.0001, start + (kind === "sold" ? .22 : .14));
       oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(start); oscillator.stop(start + .24);
     });
   }
@@ -201,16 +204,27 @@ export function AuctionRoom({ code }: { code: string }) {
     } finally { setBusy(false); }
   }
 
-  async function sendQuickReaction(emoji: string) {
-    if (!data || chatSending) return;
-    const message = "__REACTION__:" + emoji;
-    const optimisticId = "local-reaction-" + Date.now();
-    const optimistic = { id: optimisticId, memberId: data.myMemberId, teamName: mine?.teamName ?? "Your team", displayName: "REACTION", teamColor: mine?.teamColor ?? "#c084fc", message, createdAt: new Date().toISOString() };
+  const chatEmojis = ["😂","😭","😍","🥰","❤️","🔥","👏","😮","😎","🤝","💀","🥳","😢","🤣","💯","🙌","🤩","🙏"];
+  async function sendChatItem(message: string) {
+    if (!data) return;
+    const optimisticId = "local-chat-" + Date.now() + "-" + Math.random().toString(36).slice(2,7);
+    const isReaction = message.startsWith("__REACTION__:");
+    const optimistic = { id: optimisticId, memberId: data.myMemberId, teamName: mine?.teamName ?? "Your team", displayName: isReaction ? "REACTION" : "You", teamColor: mine?.teamColor ?? "#c084fc", message, createdAt: new Date().toISOString() };
     setData((previous) => previous ? { ...previous, chat: [...previous.chat, optimistic] } : previous);
-    setChatSending(true);
-    try { await call("/api/auction/" + code, { method: "POST", body: JSON.stringify({ action: "chat", message }) }); }
-    catch (e) { setData((previous) => previous ? { ...previous, chat: previous.chat.filter((item) => item.id !== optimisticId) } : previous); setError(e instanceof Error ? e.message : "Reaction could not be sent."); }
-    finally { setChatSending(false); }
+    playSound("chat");
+    try {
+      await call("/api/auction/" + code, { method: "POST", body: JSON.stringify({ action: "chat", message }) });
+    } catch (e) {
+      setData((previous) => previous ? { ...previous, chat: previous.chat.filter((item) => item.id !== optimisticId) } : previous);
+      setError(e instanceof Error ? e.message : "Message could not be sent.");
+    }
+  }
+  async function sendQuickReaction(emoji: string) {
+    setEmojiPickerOpen(false);
+    setEmojiBurst({ id: Date.now(), emoji });
+    if (emojiBurstTimer.current) clearTimeout(emojiBurstTimer.current);
+    emojiBurstTimer.current = setTimeout(() => setEmojiBurst(null), 1150);
+    await sendChatItem("__REACTION__:" + emoji);
   }
 
   async function playSquad(opponentMemberId: string) {
@@ -414,16 +428,18 @@ export function AuctionRoom({ code }: { code: string }) {
               {infoTab === "chat" && (
                 <div className="flex min-h-[40vh] flex-col">
                   <div className="mb-3 flex items-center justify-between gap-3"><div><p className="eyebrow">ROOM CONVERSATION</p><h4 className="h-display mt-1 text-xl">Auction chat</h4><p className="mt-1 text-xs text-muted">Talk tactics, celebrate signings and react live.</p></div><span className="chip">{data.members.length} managers</span></div>
-                  <div ref={chatScrollRef} className="flex-1 space-y-2 overflow-y-auto rounded-xl border border-white/[.08] bg-[#090617]/45 p-2" style={{maxHeight:"min(42vh,400px)"}}>
+                  <div ref={chatScrollRef} className="relative flex-1 space-y-2 overflow-y-auto rounded-xl border border-white/[.08] bg-[#090617]/45 p-2" style={{maxHeight:"min(42vh,400px)"}}>
                     {data.chat.map((message) => { const own = message.memberId === data.myMemberId; const color = message.teamColor || teamColor(message.teamName); const isMoment = message.message.startsWith("__MOMENT__:"); const isReaction = message.message.startsWith("__REACTION__:"); const parts = isMoment ? message.message.slice("__MOMENT__:".length).split("|") : []; const reaction = isReaction ? message.message.slice("__REACTION__:".length) : ""; return isMoment ? <div key={message.id} className="auction-moment-message"><span>✦ AUCTION MOMENT</span><b>{parts[0] === "BID" ? `${parts[1]} raised ${money(Number(parts[3]), data.settings.budget)} for ${parts[2]}` : parts[0] === "SOLD" ? `${parts[2]} SOLD to ${parts[1]} · ${money(Number(parts[3]), data.settings.budget)}` : parts[0] === "RTM" ? `${parts[2]} CLAIMED by ${parts[1]} using RTM · ${money(Number(parts[3]), data.settings.budget)}` : `${parts[1]} went UNSOLD`}</b><small>{new Date(message.createdAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</small></div> : isReaction ? <div key={message.id} className="flex items-center gap-2 px-2 py-1"><span className="text-2xl">{reaction}</span><span className="text-[10px] font-bold" style={{color}}>{message.teamName}</span></div> : <div key={message.id} className={"flex "+(own?"justify-end":"justify-start")}><div className={"max-w-[88%] rounded-xl px-2.5 py-2 "+(own?"rounded-br-md bg-gradient-to-br from-[#6b36a2]/90 to-[#3c205f]/95":"rounded-bl-md border border-white/[.08] bg-white/[.055]")}><div className="mb-1 flex items-center gap-2"><span className="text-[10px] font-black" style={{color}}>{own?"You":message.displayName}</span><span className="max-w-[130px] truncate text-[9px] text-white/45">{message.teamName}</span></div><p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-white/90">{message.message}</p><p className="mt-1 text-right text-[9px] text-white/40">{new Date(message.createdAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</p></div></div>; })}
                     {data.chat.length===0 && <div className="grid min-h-[20vh] place-items-center text-center"><div><MessageCircle className="mx-auto h-8 w-8 text-lavender/60"/><p className="mt-3 text-sm font-bold">The room is quiet… for now</p><p className="mt-1 text-xs text-muted">Send the first message and get the chat going.</p></div></div>}
                   </div>
-                  <form className="mt-2 flex items-end gap-2 rounded-xl border border-violet/25 bg-black/25 p-1.5" onSubmit={async (event)=>{event.preventDefault();const message=chatDraft.trim();if(!message||chatSending||!data)return;const optimisticId="local-"+Date.now();const optimistic={id:optimisticId,memberId:data.myMemberId,teamName:mine?.teamName??"Your team",displayName:"You",teamColor:mine?.teamColor??"#c084fc",message,createdAt:new Date().toISOString()};setChatDraft("");setData(previous=>previous?{...previous,chat:[...previous.chat,optimistic]}:previous);setChatSending(true);try{await call("/api/auction/"+code,{method:"POST",body:JSON.stringify({action:"chat",message})});}catch(e){setData(previous=>previous?{...previous,chat:previous.chat.filter(item=>item.id!==optimisticId)}:previous);setChatDraft(message);setError(e instanceof Error?e.message:"Message could not be sent. Please retry.");}finally{setChatSending(false);}}}>
-                    <div className="flex shrink-0 items-center gap-1">{["🔥","👏","😂","💜"].map((emoji) => <button key={emoji} type="button" onClick={() => void sendQuickReaction(emoji)} disabled={chatSending} aria-label={"Send " + emoji + " reaction"} className="grid h-9 w-8 place-items-center rounded-lg bg-white/[.06] text-base transition hover:bg-violet/20 active:scale-90 disabled:opacity-40">{emoji}</button>)}</div>
-                    <textarea aria-label="Write a chat message" value={chatDraft} onChange={(event)=>setChatDraft(event.target.value.slice(0,500))} onKeyDown={(event)=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();(event.currentTarget.form as HTMLFormElement)?.requestSubmit();}}} rows={1} maxLength={500} placeholder="Message everyone in this auction…" className="max-h-28 min-h-11 min-w-0 flex-1 resize-y bg-transparent px-3 py-3 text-sm text-white outline-none placeholder:text-white/35"/>
-                    <button type="submit" disabled={chatSending||!chatDraft.trim()} aria-label="Send message" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#ff4e91] to-[#ff9a35] text-[#240d2e] shadow-[0_0_18px_#ff4e9155] disabled:opacity-40"><Send className="h-4 w-4"/></button>
+                  {emojiBurst && <div key={emojiBurst.id} className="auction-emoji-burst" aria-hidden="true">{emojiBurst.emoji}</div>}
+                  {emojiPickerOpen && <div className="auction-emoji-picker" role="group" aria-label="Choose an emoji">{chatEmojis.map((emoji) => <button key={emoji} type="button" onClick={() => void sendQuickReaction(emoji)} aria-label={"Send " + emoji}>{emoji}</button>)}</div>}
+                  <form className="mt-2 flex items-center gap-2 rounded-xl border border-violet/25 bg-black/25 p-1.5" onSubmit={(event)=>{event.preventDefault();const message=chatDraft.trim();if(!message)return;setChatDraft("");void sendChatItem(message);}}>
+                    <button type="button" onClick={()=>setEmojiPickerOpen((open)=>!open)} aria-label="Open emoji picker" aria-expanded={emojiPickerOpen} className={"grid h-10 w-10 shrink-0 place-items-center rounded-lg transition "+(emojiPickerOpen?"bg-violet/30 text-white":"bg-white/[.06] text-white/70 hover:bg-white/10")}><Smile className="h-5 w-5"/></button>
+                    <textarea aria-label="Write a chat message" value={chatDraft} onChange={(event)=>setChatDraft(event.target.value.slice(0,500))} onKeyDown={(event)=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();(event.currentTarget.form as HTMLFormElement)?.requestSubmit();}}} rows={1} maxLength={500} placeholder="Message…" className="max-h-20 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm text-white outline-none placeholder:text-white/35"/>
+                    <button type="submit" disabled={!chatDraft.trim()} aria-label="Send message" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#ff4e91] to-[#ff9a35] text-[#240d2e] shadow-[0_0_14px_#ff4e9133] disabled:opacity-40"><Send className="h-4 w-4"/></button>
                   </form>
-                  <p className="mt-1 px-1 text-[9px] text-white/35">Enter to send · Shift + Enter for a new line · 500 characters max</p>
+
                 </div>
               )}
             </div>
