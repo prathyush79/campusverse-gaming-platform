@@ -70,7 +70,7 @@ async function settleExpiredAuctionLot(codeRaw: string) {
       state.currentBid = 0;
       state.currentBidderMemberId = null;
       const updatedMembers = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id));
-      const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>), timerSeconds: 10 };
+      const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>), budget: SETTINGS.budget, timerSeconds: 10 };
       const completed = updatedMembers.length > 0 && updatedMembers.every((m) => (m.squad as SquadPick[]).length >= settings.squadSize) || state.lotIndex >= state.playerIds.length;
       await tx.update(auctionRooms).set({ status: completed ? "completed" : "live", settings, state: { ...state, endsAt: completed ? null : Date.now() + 10_000 }, updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
       if (completed) await tx.delete(auctionChatMessages).where(eq(auctionChatMessages.roomId, room.id));
@@ -93,7 +93,7 @@ async function settleExpiredAuctionLot(codeRaw: string) {
     state.currentBid = 0;
     state.currentBidderMemberId = null;
     const updatedMembers = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id));
-    const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>), timerSeconds: 10 };
+    const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>), budget: SETTINGS.budget, timerSeconds: 10 };
     const everySquadFull = updatedMembers.length > 0 && updatedMembers.every((m) => (m.squad as SquadPick[]).length >= settings.squadSize);
     const completed = everySquadFull || state.lotIndex >= state.playerIds.length;
     if (completed) {
@@ -221,7 +221,7 @@ export async function placeAuctionBid(userId: string, codeRaw: string, increment
     const squad = member.squad as SquadPick[];
     if (squad.length >= SETTINGS.squadSize) throw new HttpError("Your squad is full.");
     if (squad.some((p) => p.playerId === player.id)) throw new HttpError("Your team already owns this player.");
-    const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>) };
+    const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>), budget: SETTINGS.budget };
     const increment = state.currentBid >= 10 ? 0.25 : 0.2;
     const nextBid = state.currentBid === 0 ? player.basePrice : Number((state.currentBid + increment).toFixed(2));
     const remainingSlots = settings.squadSize - squad.length - 1;
@@ -299,7 +299,7 @@ export async function advanceAuction(userId: string, codeRaw: string, forceUnsol
     state.currentBid = 0;
     state.currentBidderMemberId = null;
     const updatedMembers = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id));
-    const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>) };
+    const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>), budget: SETTINGS.budget };
     const everySquadFull = updatedMembers.length > 0 && updatedMembers.every((m) => (m.squad as SquadPick[]).length >= settings.squadSize);
     const completed = everySquadFull || state.lotIndex >= state.playerIds.length;
     if (completed) {
