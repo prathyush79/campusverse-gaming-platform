@@ -1040,3 +1040,22 @@ body:has(.auction-mobile-nav) nav[aria-label="Main"] {display:none!important;}
 @keyframes auction-reveal-fade{from{opacity:0}to{opacity:1}}
 @keyframes auction-reveal-pop{from{opacity:0;transform:translateY(14px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.auction-sale-reveal,.auction-sale-reveal-card{animation:none}}
+
+
+/* Compact auction chat emoji controls */
+.auction-emoji-picker{position:absolute;z-index:30;bottom:4.15rem;left:.35rem;display:grid;grid-template-columns:repeat(6,minmax(2.35rem,1fr));gap:.2rem;width:min(19rem,calc(100vw - 4rem));padding:.55rem;border:1px solid #b58aff55;border-radius:1rem;background:linear-gradient(145deg,#241238f5,#10091ff7);box-shadow:0 14px 38px #0009;backdrop-filter:blur(14px);animation:auction-picker-in .16s ease-out}
+.auction-emoji-picker button{display:grid;min-height:2.35rem;place-items:center;border-radius:.6rem;font-size:1.35rem;transition:transform .14s ease,background .14s ease}
+.auction-emoji-picker button:hover{transform:scale(1.18);background:#ffffff12}
+.auction-emoji-picker button:active{transform:scale(.88)}
+.auction-emoji-burst{position:absolute;z-index:25;right:1.5rem;bottom:3.6rem;display:flex;gap:.1rem;pointer-events:none}
+.auction-emoji-burst span{display:block;font-size:1.7rem;filter:drop-shadow(0 3px 8px #0009);animation:auction-emoji-float 1.05s cubic-bezier(.15,.7,.25,1) both;animation-delay:calc(var(--burst-index)*18ms)}
+.auction-emoji-burst span:nth-child(1){--dx:-48px}
+.auction-emoji-burst span:nth-child(2){--dx:-31px}
+.auction-emoji-burst span:nth-child(3){--dx:-16px}
+.auction-emoji-burst span:nth-child(4){--dx:0px}
+.auction-emoji-burst span:nth-child(5){--dx:17px}
+.auction-emoji-burst span:nth-child(6){--dx:33px}
+.auction-emoji-burst span:nth-child(7){--dx:49px}
+@keyframes auction-emoji-float{0%{opacity:0;transform:translate3d(0,12px,0) scale(.45) rotate(-12deg)}18%{opacity:1;transform:translate3d(var(--dx),-8px,0) scale(1.2) rotate(8deg)}70%{opacity:1;transform:translate3d(calc(var(--dx)*1.25),-65px,0) scale(1)}100%{opacity:0;transform:translate3d(calc(var(--dx)*1.45),-112px,0) scale(.72)}}
+@keyframes auction-picker-in{from{opacity:0;transform:translateY(7px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.auction-emoji-burst span,.auction-emoji-picker{animation:none}}
