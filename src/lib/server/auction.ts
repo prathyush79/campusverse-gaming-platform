@@ -18,7 +18,7 @@ export async function createAuctionRoom(user: User, nameRaw: string) {
     try {
       return await db.transaction(async (tx) => {
         const [room] = await tx.insert(auctionRooms).values({ code, name, hostId: user.id, settings: SETTINGS, state: {} }).returning();
-        await tx.insert(auctionMembers).values({ roomId: room.id, userId: user.id, teamName: `${user.displayName.slice(0, 20)} XI`, budgetRemaining: (room.settings as typeof SETTINGS).budget ?? SETTINGS.budget, squad: [] });
+        await tx.insert(auctionMembers).values({ roomId: room.id, userId: user.id, teamName: `${user.displayName.slice(0, 20)} XI`, budgetRemaining: SETTINGS.budget, squad: [] });
         return { code: room.code, name: room.name, status: room.status };
       });
     } catch (error) {
@@ -43,7 +43,7 @@ export async function joinAuctionRoom(user: User, codeRaw: string, teamNameRaw?:
     const members = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id));
     if (members.length >= SETTINGS.teamLimit) throw new HttpError("This auction already has 8 teams.", 409);
     const clean = (teamNameRaw || `${user.displayName} XI`).trim().slice(0, 24) || `${user.displayName} XI`;
-    const [member] = await tx.insert(auctionMembers).values({ roomId: room.id, userId: user.id, teamName: clean, budgetRemaining: (room.settings as typeof SETTINGS).budget ?? SETTINGS.budget, squad: [] }).returning();
+    const [member] = await tx.insert(auctionMembers).values({ roomId: room.id, userId: user.id, teamName: clean, budgetRemaining: SETTINGS.budget, squad: [] }).returning();
     return { code, teamName: member.teamName };
   });
 }
@@ -129,8 +129,8 @@ export async function getAuctionRoom(userId: string, codeRaw: string) {
   const chat = await db.select({ item: auctionChatMessages, member: auctionMembers }).from(auctionChatMessages).innerJoin(auctionMembers, eq(auctionMembers.id, auctionChatMessages.memberId)).where(eq(auctionChatMessages.roomId, room.id)).orderBy(desc(auctionChatMessages.createdAt)).limit(50);
   return {
     code: room.code, name: room.name, status: room.status, hostId: room.hostId, isHost: room.hostId === userId,
-    settings: room.settings, state: room.state, currentPlayer,
-    members: members.map(({ member, user }) => ({ id: member.id, userId: member.userId, displayName: user.displayName, teamName: member.teamName, teamColor: member.teamColor, teamColorChosen: member.teamColorChosen, budgetRemaining: member.budgetRemaining, squad: member.squad as SquadPick[] })),
+    settings: { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>), budget: SETTINGS.budget }, state: room.state, currentPlayer,
+    members: members.map(({ member, user }) => ({ id: member.id, userId: member.userId, displayName: user.displayName, teamName: member.teamName, teamColor: member.teamColor, teamColorChosen: member.teamColorChosen, budgetRemaining: room.status === "waiting" ? SETTINGS.budget : member.budgetRemaining, squad: member.squad as SquadPick[] })),
     myMemberId: mine.member.id,
     bids: bids.map(({ bid, member }) => ({ amount: bid.amount, playerId: bid.playerId, teamName: member.teamName, teamColor: member.teamColor, createdAt: bid.createdAt })),
     chat: chat.reverse().map(({ item, member }) => ({ id: item.id, memberId: member.id, teamName: item.message.startsWith("__MOMENT__:") ? "LIVE UPDATE" : item.message.startsWith("__REACTION__:") ? member.teamName : member.teamName, displayName: item.message.startsWith("__MOMENT__:") ? "AUCTION MOMENT" : item.message.startsWith("__REACTION__:") ? "REACTION" : members.find(({member: m}) => m.id === member.id)?.user.displayName ?? member.teamName, teamColor: item.message.startsWith("__MOMENT__:") ? "#ffd65a" : member.teamColor, message: item.message, createdAt: item.createdAt })),
@@ -162,7 +162,12 @@ export async function startAuction(userId: string, codeRaw: string) {
     const members = await tx.select().from(auctionMembers).where(eq(auctionMembers.roomId, room.id));
     if (members.length < SETTINGS.minTeams) throw new HttpError("At least 2 team managers must join.");
     const playerIds = AUCTION_PLAYERS.map((p) => p.id);
-    const roomSettings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>), timerSeconds: 10 };
+    const roomSettings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>), budget: SETTINGS.budget, timerSeconds: 10 };
+    // Lock every manager to the same 120 Cr purse when the auction starts.
+    // Waiting rooms may have been created by an older build with a different default.
+    for (const member of members) {
+      await tx.update(auctionMembers).set({ budgetRemaining: SETTINGS.budget }).where(eq(auctionMembers.id, member.id));
+    }
     const state: AuctionState = { playerIds, lotIndex: 0, currentBid: 0, currentBidderMemberId: null, endsAt: Date.now() + roomSettings.timerSeconds * 1000, soldPlayerIds: [], unsoldPlayerIds: [], rtmUses: {} };
     await tx.update(auctionRooms).set({ status: "live", settings: roomSettings, state, startedAt: new Date(), updatedAt: new Date() }).where(eq(auctionRooms.id, room.id));
     return { ok: true };
