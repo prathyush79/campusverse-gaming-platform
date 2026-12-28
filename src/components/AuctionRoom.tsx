@@ -66,6 +66,7 @@ export function AuctionRoom({ code }: { code: string }) {
   const lastSoldRef = useRef<number | null>(null);
   const lastUnsoldRef = useRef<number | null>(null);
   const lastSecondRef = useRef<number | null>(null);
+  const lastChatMessageIdRef = useRef<string | null>(null);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   function playSound(kind: "bid" | "tick" | "sold" | "unsold" | "chat") {
     if (!soundOn || typeof window === "undefined") return;
@@ -133,6 +134,22 @@ export function AuctionRoom({ code }: { code: string }) {
 
   const inFinalCountdown = liveRemaining > 0 && liveRemaining <= 3;
   useEffect(() => { if (infoTab === "chat") { const node = chatScrollRef.current; if (node) node.scrollTop = node.scrollHeight; } }, [data?.chat.length, infoTab]);
+  useEffect(() => {
+    const latest = data?.chat[data.chat.length - 1];
+    if (!latest) return;
+    if (lastChatMessageIdRef.current === null) { lastChatMessageIdRef.current = latest.id; return; }
+    if (latest.id === lastChatMessageIdRef.current) return;
+    lastChatMessageIdRef.current = latest.id;
+    if (latest.memberId !== data?.myMemberId) {
+      playSound("chat");
+      if (latest.message.startsWith("__REACTION__:")) {
+        const emoji = latest.message.slice("__REACTION__:".length);
+        setEmojiBurst({ id: Date.now(), emoji });
+        if (emojiBurstTimer.current) clearTimeout(emojiBurstTimer.current);
+        emojiBurstTimer.current = setTimeout(() => setEmojiBurst(null), 1150);
+      }
+    }
+  }, [data?.chat, data?.myMemberId, soundOn]);
   const rivalry = useMemo(() => {
     const counts = new Map<string, { teamName: string; teamColor: string; bids: number; spend: number }>();
     for (const bid of data?.bids ?? []) {
