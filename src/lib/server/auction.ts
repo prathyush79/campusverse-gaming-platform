@@ -217,8 +217,8 @@ export async function placeAuctionBid(userId: string, codeRaw: string, increment
     if (squad.length >= SETTINGS.squadSize) throw new HttpError("Your squad is full.");
     if (squad.some((p) => p.playerId === player.id)) throw new HttpError("Your team already owns this player.");
     const settings = { ...SETTINGS, ...(room.settings as Partial<typeof SETTINGS>) };
-    const increment = 0.2;
-    const nextBid = state.currentBid === 0 ? player.basePrice : state.currentBid + increment;
+    const increment = state.currentBid >= 10 ? 0.25 : 0.2;
+    const nextBid = state.currentBid === 0 ? player.basePrice : Number((state.currentBid + increment).toFixed(2));
     const remainingSlots = settings.squadSize - squad.length - 1;
     if (member.budgetRemaining - nextBid < remainingSlots * player.basePrice) throw new HttpError("Keep enough budget for the rest of your squad.");
     if (state.currentBidderMemberId === member.id) throw new HttpError("Your team already holds the highest bid.");
@@ -318,7 +318,7 @@ export async function sendAuctionChatMessage(userId: string, codeRaw: string, me
     const [member] = await tx.select().from(auctionMembers).where(and(eq(auctionMembers.roomId, room.id), eq(auctionMembers.userId, userId)));
     if (!member) throw new HttpError("Join this private auction before chatting.", 403);
     if (message.startsWith("__MOMENT__:")) throw new HttpError("Auction moments are system messages.", 400);
-    if (message.startsWith("__REACTION__:") && !["🔥","👏","😂","💜"].includes(message.slice("__REACTION__:".length))) throw new HttpError("Unsupported reaction.", 400);
+    if (message.startsWith("__REACTION__:") && !["😂","😭","😍","🥰","❤️","🔥","👏","😮","😎","🤝","💀","🥳","😢","🤣","💯","🙌","🤩","🙏"].includes(message.slice("__REACTION__:".length))) throw new HttpError("Unsupported reaction.", 400);
     if (room.status === "completed") throw new HttpError("This auction chat has ended.", 400);
     const [saved] = await tx.insert(auctionChatMessages).values({ roomId: room.id, memberId: member.id, message }).returning();
     return { ok: true, id: saved.id };
