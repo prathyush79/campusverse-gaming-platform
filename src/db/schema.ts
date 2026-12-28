@@ -206,7 +206,7 @@ export const auctionMembers = pgTable("auction_members", {
   teamName: text("team_name").notNull(),
   teamColor: text("team_color").notNull().default("#ff7968"),
   teamColorChosen: boolean("team_color_chosen").notNull().default(false),
-  budgetRemaining: numeric("budget_remaining", { precision: 10, scale: 2, mode: "number" }).notNull().default(1000),
+  budgetRemaining: numeric("budget_remaining", { precision: 10, scale: 2, mode: "number" }).notNull().default(120),
   squad: jsonb("squad").notNull().default(sql`'[]'::jsonb`),
   joinedAt: timestamp("joined_at").notNull().defaultNow(),
 }, (t) => [uniqueIndex("auction_members_room_user_unique").on(t.roomId, t.userId), index("auction_members_room_idx").on(t.roomId)]);
