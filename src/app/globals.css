@@ -1059,3 +1059,89 @@ body:has(.auction-mobile-nav) nav[aria-label="Main"] {display:none!important;}
 @keyframes auction-emoji-float{0%{opacity:0;transform:translate3d(0,12px,0) scale(.45) rotate(-12deg)}18%{opacity:1;transform:translate3d(var(--dx),-8px,0) scale(1.2) rotate(8deg)}70%{opacity:1;transform:translate3d(calc(var(--dx)*1.25),-65px,0) scale(1)}100%{opacity:0;transform:translate3d(calc(var(--dx)*1.45),-112px,0) scale(.72)}}
 @keyframes auction-picker-in{from{opacity:0;transform:translateY(7px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.auction-emoji-burst span,.auction-emoji-picker{animation:none}}
+
+
+/* FIASCO auction chat + stadium atmosphere refresh */
+.auction-theme .auction-chat-history {
+  scrollbar-width: thin;
+  scrollbar-color: #8050b8 transparent;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  background:
+    radial-gradient(ellipse at 50% 0%,#5a28751c,transparent 58%),
+    linear-gradient(180deg,#0c0818f2,#10091d);
+}
+.auction-theme .auction-chat-history::-webkit-scrollbar{width:5px}
+.auction-theme .auction-chat-history::-webkit-scrollbar-thumb{border-radius:99px;background:#8050b877}
+.auction-theme .auction-chat-bubble{position:relative;box-shadow:0 5px 18px #05020b30;backdrop-filter:blur(12px);animation:auction-message-in .2s ease-out both}
+.auction-theme .auction-chat-bubble p{overflow-wrap:anywhere}
+.auction-theme .auction-chat-composer{position:sticky;bottom:.35rem;z-index:8;min-height:3.65rem;background:linear-gradient(120deg,#120b20f5,#1c102af5);box-shadow:0 10px 28px #05020b55,inset 0 1px #ffffff0d;backdrop-filter:blur(18px);transition:border-color .18s ease,box-shadow .18s ease}
+.auction-theme .auction-chat-composer:focus-within{border-color:#bd83ff99;box-shadow:0 0 0 3px #9b5de51c,0 12px 30px #05020b66}
+.auction-theme .auction-chat-composer textarea{line-height:1.45}
+.auction-theme .auction-emoji-picker{z-index:32}
+.auction-theme .auction-emoji-picker button{min-height:2.55rem;font-size:1.45rem}
+.auction-reaction-layer{position:fixed;z-index:140;inset:0;overflow:hidden;pointer-events:none;isolation:isolate}
+.auction-screen-reaction{position:absolute;bottom:-4.5rem;display:block;font-size:clamp(2.1rem,5.2vw,3.5rem);line-height:1;filter:drop-shadow(0 8px 15px #0009);will-change:transform,opacity;animation:auction-screen-reaction-rise 2.55s cubic-bezier(.18,.68,.2,1) both}
+@keyframes auction-message-in{from{opacity:0;transform:translateY(5px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes auction-screen-reaction-rise{
+  0%{opacity:0;transform:translate3d(0,0,0) rotate(0deg) scale(.48)}
+  12%{opacity:1;transform:translate3d(calc(var(--reaction-drift)*.12),-8vh,0) rotate(calc(var(--reaction-rotation)*.3)) scale(var(--reaction-scale))}
+  48%{opacity:1;transform:translate3d(calc(var(--reaction-drift)*.62),-48vh,0) rotate(var(--reaction-rotation)) scale(calc(var(--reaction-scale)*1.08))}
+  82%{opacity:.88;transform:translate3d(var(--reaction-drift),-88vh,0) rotate(calc(var(--reaction-rotation)*-.6)) scale(var(--reaction-scale))}
+  100%{opacity:0;transform:translate3d(calc(var(--reaction-drift)*1.18),-112vh,0) rotate(calc(var(--reaction-rotation)*-1)) scale(.72)}
+}
+/* Open stadium stage: the ball is no longer confined to a small inset tile. */
+.auction-theme .auction-ball-stage{
+  min-height:15.5rem;
+  margin:-1rem -1rem 1rem;
+  overflow:visible;
+  border-radius:0;
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse at 50% 78%,#6a3c8a55 0%,#2d1c4533 28%,transparent 62%),
+    radial-gradient(ellipse at 50% 100%,#e58b4b22 0%,transparent 50%),
+    linear-gradient(180deg,#17102000 0%,#1d142b55 55%,#17102000 100%);
+}
+.auction-theme .auction-ball-stage::before{
+  content:"";
+  position:absolute;z-index:-1;inset:-.3rem -1.5rem 0;
+  background:
+    radial-gradient(ellipse at 8% 23%,#fff4d977 0 1px,transparent 2px),
+    radial-gradient(ellipse at 92% 23%,#fff4d977 0 1px,transparent 2px),
+    radial-gradient(ellipse at 50% 4%,#fff4d944 0 1px,transparent 2px),
+    linear-gradient(180deg,#241b36a8 0%,#21172e77 30%,transparent 72%);
+  opacity:.95;
+  clip-path:polygon(0 0,100% 0,100% 60%,50% 100%,0 60%);
+}
+.auction-theme .auction-ball-stage::after{
+  content:"";
+  position:absolute;z-index:-1;left:-9%;right:-9%;bottom:-1.25rem;height:7.5rem;
+  border-radius:50%;
+  background:
+    radial-gradient(ellipse at 50% 10%,#a66ac044,transparent 62%),
+    repeating-linear-gradient(90deg,transparent 0 9%,#ffffff08 9.2% 9.5%,transparent 9.7% 18%);
+  border-top:1px solid #e8b6ff35;
+  box-shadow:0 -12px 45px #9b5de51a;
+}
+.auction-theme .auction-ball-halo{
+  width:13.5rem;height:13.5rem;border-color:#e5a9ff66;
+  box-shadow:0 0 48px #b46bff3b,inset 0 0 38px #e0a5ff2a;
+  transform:scaleY(.42) rotate(-18deg);
+}
+.auction-theme .auction-ball{
+  z-index:2;width:6.5rem;height:6.5rem;
+  box-shadow:0 0 28px #ff5b70a0,0 0 85px #c47aff70,0 0 145px #8b5cf633,inset -12px -13px 18px #35142f88,inset 5px 5px 12px #ffffff55;
+}
+.auction-theme .auction-ball-caption{
+  bottom:.1rem;z-index:3;color:#e8c6ff;
+  text-shadow:0 2px 12px #08030f;font-size:.58rem;letter-spacing:.25em;
+}
+@media(max-width:640px){
+  .auction-theme .auction-ball-stage{min-height:13.5rem;margin:-.8rem -.7rem .8rem}
+  .auction-theme .auction-ball{width:5.7rem;height:5.7rem}
+  .auction-theme .auction-ball-halo{width:11rem;height:11rem}
+  .auction-theme .auction-chat-composer{bottom:.15rem}
+}
+@media(prefers-reduced-motion:reduce){
+  .auction-screen-reaction,.auction-theme .auction-chat-bubble{animation:none}
+}
