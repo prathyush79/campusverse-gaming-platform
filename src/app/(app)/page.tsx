@@ -1,100 +1,99 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Gamepad2, MessageCircle, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpRight, MessageCircle, Sparkles, Zap } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { QuickMatchButton } from "@/components/QuickMatchButton";
 import { CommunityPreview } from "@/components/CommunityPreview";
-
-import { getCurrentGuest, getCurrentUser, isVerified } from "@/lib/server/auth";
+import { getCurrentUser, isVerified } from "@/lib/server/auth";
 import { getHome, getLeaderboard } from "@/lib/server/queries";
+import "./home.css";
 
 export const dynamic = "force-dynamic";
 
-function GameCard({ game, title, description, href, glyph, tone }: { game: string; title: string; description: string; href: string; glyph: string; tone: "violet" | "plum" }) {
-  return (
-    <Link href={href} className={`game-card game-card-${tone} group !min-h-[15rem] p-5 sm:p-6`}>
-      <span className="game-glyph" aria-hidden="true">{glyph}</span>
-      <span className="eyebrow">{game}</span>
-      <h3 className="h-display mt-12 text-4xl sm:text-5xl">{title}</h3>
-      <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/70">{description}</p>
-      <span className="mt-6 inline-flex items-center gap-2 text-sm font-black text-lavender">Play now <ArrowUpRight className="h-4 w-4 transition group-hover:translate-x-1 group-hover:-translate-y-1" /></span>
-    </Link>
-  );
+function Brand() {
+  return <Link href="/" className="home-brand" aria-label="FIASCO home"><span className="home-brand-mark">F</span><span>FIASCO</span></Link>;
+}
+
+function MainNav() {
+  return <nav className="home-nav" aria-label="Main navigation"><Link href="/play">Play</Link><Link href="/auction">Auctions</Link><Link href="/community">Community</Link></nav>;
+}
+
+function ActivityCard({ href, title, label, description, glyph, tone }: { href: string; title: string; label: string; description: string; glyph: string; tone: "chess" | "cricket" | "auction" }) {
+  return <Link href={href} className={`activity-card activity-${tone}`}><span className="activity-card-top"><span className="activity-symbol" aria-hidden="true">{glyph}</span><span className="activity-arrow" aria-hidden="true">↗</span></span><span className="activity-label">{label}</span><strong>{title}</strong><span className="activity-description">{description}</span></Link>;
+}
+
+function Activities({ signedIn = false }: { signedIn?: boolean }) {
+  return <div className="activity-grid">
+    <ActivityCard href="/play/chess" title="Chess" label="STRATEGY · 1V1" description="Challenge a friend or sharpen your moves." glyph="♞" tone="chess" />
+    <ActivityCard href="/play/cricket" title="Hand cricket" label="QUICK PLAY" description="Pick your number. Build your innings." glyph="6" tone="cricket" />
+    <ActivityCard href={signedIn ? "/auction" : "/register"} title="Cricket auctions" label="LIVE COMPETITION" description={signedIn ? "Build a squad with your friends." : "Join an auction with your friends."} glyph="₹" tone="auction" />
+  </div>;
+}
+
+function Footer({ signedIn = false }: { signedIn?: boolean }) {
+  return <footer className="home-footer"><Brand /><span className="home-footer-line">Play. Connect. Compete.</span><nav aria-label="Footer navigation"><Link href="/play">Games</Link><Link href="/community">Community</Link><Link href={signedIn ? "/profile" : "/login"}>{signedIn ? "Profile" : "Log in"}</Link></nav></footer>;
+}
+
+function GuestMobileNav() {
+  return <nav className="home-mobile-nav" aria-label="Mobile navigation"><Link href="/" aria-current="page"><span>⌂</span>Home</Link><Link href="/play"><span>♞</span>Play</Link><Link href="/auction"><span>₹</span>Auction</Link><Link href="/community"><span>◉</span>Community</Link></nav>;
 }
 
 function GuestHome() {
-  return (
-    <div className="rise space-y-6 pb-8 sm:space-y-8">
-      <div className="flex items-center justify-end gap-2">
-        <Link href="/login" className="btn btn-ghost btn-sm">Log in</Link>
-        <Link href="/register" className="btn btn-primary btn-sm">Create account</Link>
-      </div>
-      <header className="glass-hero relative overflow-hidden !rounded-[1.8rem] !p-5 sm:!p-8">
-        <div className="hero-orb hero-orb-one" />
-        <div className="hero-orb hero-orb-two" />
-        <div className="hero-grid" aria-hidden="true" />
-        <div className="relative z-10 max-w-2xl">
-          <p className="eyebrow"><Sparkles className="mr-2 inline h-4 w-4" /> PLAY · CONNECT · COMPETE</p>
-          <h1 className="h-display mt-4 text-[2.8rem] leading-[.94] tracking-[-.07em] sm:text-6xl">LESS SCROLL.<br /><span className="text-lavender">MORE PLAY.</span></h1>
-          <p className="mt-4 max-w-md text-sm leading-6 text-white/65">Quick games. Friendly rivalries. A place to hang out.</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/play" className="btn btn-primary"><Gamepad2 className="h-4 w-4" /> Play now</Link>
-            <Link href="/community" className="btn btn-ghost">Explore Lounge <ArrowRight className="h-4 w-4" /></Link>
-          </div>
+  return <main className="home home-guest rise">
+    <div className="home-shell">
+      <header className="home-top"><Brand /><MainNav /><div className="home-auth-links"><Link href="/login" className="home-login">Log in</Link><Link href="/register" className="btn btn-primary btn-sm">Join FIASCO <ArrowUpRight className="h-4 w-4" /></Link></div></header>
+      <section className="home-hero" aria-labelledby="home-title">
+        <div className="home-hero-copy">
+          <span className="home-kicker"><Sparkles className="h-4 w-4" /> YOUR NEXT FAVOURITE PLACE TO PLAY</span>
+          <h1 id="home-title">PLAY.<br />CONNECT.<br /><span>COMPETE.</span></h1>
+          <p>Games, friendly competition and shared moments. All in one place.</p>
+          <div className="home-cta"><Link href="/register" className="btn btn-primary">Get started <ArrowUpRight className="h-4 w-4" /></Link><Link href="/play" className="btn btn-ghost">Explore games</Link></div>
+          <div className="home-hero-footnote"><i /> MADE FOR PLAYING TOGETHER</div>
         </div>
-      </header>
-
-      <section>
-        <div className="mb-4 flex items-end justify-between gap-4"><div><p className="eyebrow">Pick your game</p><h2 className="h-display mt-1 text-2xl sm:text-3xl">Choose your arena.</h2></div><Link href="/play" className="inline-flex items-center gap-1 text-xs font-bold text-lavender">All games <ArrowUpRight className="h-4 w-4" /></Link></div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <GameCard game="Strategy · 1v1" title="CHESS" description="Challenge a friend or sharpen your moves against the computer." href="/play/chess" glyph="♞" tone="violet" />
-          <GameCard game="Quick rounds · 1–6" title="HAND CRICKET" description="Read the number, trust your instinct and build an innings." href="/play/cricket" glyph="🏏" tone="plum" />
+        <div className="home-hero-art" aria-label="FIASCO activities preview">
+          <div className="hero-orbit hero-orbit-one" /><div className="hero-orbit hero-orbit-two" /><div className="hero-art-label">THE FIASCO UNIVERSE <span>01 — 03</span></div>
+          <div className="hero-feature hero-feature-main"><span className="hero-feature-icon">♞</span><span className="hero-feature-meta">THINK AHEAD</span><strong>Make<br />your move.</strong><span className="hero-feature-bottom">CHESS <span>↗</span></span></div>
+          <div className="hero-feature hero-feature-small hero-feature-top"><span className="hero-small-symbol">6</span><span><b>Hand cricket</b><small>Quick rounds. Big fun.</small></span></div>
+          <div className="hero-feature hero-feature-small hero-feature-bottom-card"><span className="hero-small-symbol">₹</span><span><b>Player auctions</b><small>Build your dream squad.</small></span></div>
+          <span className="hero-art-spark hero-spark-one">✳</span><span className="hero-art-spark hero-spark-two">✦</span>
         </div>
       </section>
-
-      <CommunityPreview />
+      <section className="home-section"><div className="home-section-heading"><div><span className="home-eyebrow">PICK YOUR PLAY</span><h2>Find your kind of fun.</h2></div><Link href="/play" className="home-section-link">Explore everything <ArrowUpRight className="inline h-4 w-4" /></Link></div><Activities /></section>
+      <section className="home-community-wrap"><div className="home-section-heading"><div><span className="home-eyebrow">BUILT AROUND PEOPLE</span><h2>Better when we're together.</h2></div><Link href="/community" className="home-section-link">Visit community <ArrowUpRight className="inline h-4 w-4" /></Link></div><CommunityPreview /></section>
+      <Footer />
     </div>
-  );
+    <GuestMobileNav />
+  </main>;
 }
-function greeting() { const h = new Date().getUTCHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; }
+
+function greeting() {
+  const hour = new Date().getHours();
+  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+}
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ verified?: string }> }) {
   const user = await getCurrentUser();
-  const guest = user ? null : await getCurrentGuest();
   if (!user) return <GuestHome />;
+
   const { verified } = await searchParams;
   const home = await getHome(user);
   const locked = !isVerified(user);
-
   const topPlayers = locked ? [] : await getLeaderboard(user, "chess").then((rows) => rows.slice(0, 3));
-  return (
-    <div className="rise space-y-6 pb-8 sm:space-y-8">
+
+  return <main className="home home-member rise">
+    <div className="home-shell">
       {verified === "1" && <p className="notice notice-success">Email verified — college features unlocked.</p>}
       {verified === "0" && <p className="notice notice-danger">That verification link is invalid or already used.</p>}
-      <header className="glass-hero compact-hero !rounded-[1.8rem] !p-5 sm:!p-7">
-        <div className="relative z-10 flex flex-wrap items-center gap-4">
-          <Link href="/profile" className="rounded-2xl ring-2 ring-violet/40 ring-offset-4 ring-offset-[#171126]"><Avatar id={user.avatar} size={56} /></Link>
-          <div className="min-w-0 flex-1"><p className="eyebrow">{greeting()} · PLAYER</p><h1 className="h-display mt-2 truncate text-3xl sm:text-4xl">{user.displayName}</h1><p className="mt-1 truncate text-sm text-white/50">{home.college ?? "Independent player"}</p></div>
-          <Link href="/community" className="btn btn-ghost btn-sm"><MessageCircle className="h-4 w-4" /> Lounge</Link>
-        </div>
-      </header>
-      {home.active && <Link href={`/match/${home.active.id}`} className="notice notice-success flex items-center justify-between"><span>● Match in progress</span><span className="btn btn-primary btn-sm">Resume match <ArrowRight className="inline h-3 w-3" /></span></Link>}
-      <section>
-        <div className="mb-4 flex items-end justify-between gap-4"><div><p className="eyebrow">Pick your game</p><h2 className="h-display mt-1 text-2xl sm:text-3xl">Choose your arena.</h2></div><Link href="/play" className="inline-flex items-center gap-1 text-xs font-bold text-lavender">All games <ArrowUpRight className="h-4 w-4" /></Link></div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <GameCard game="Strategy · 1v1" title="CHESS" description="Play a friend or sharpen your moves against the computer." href="/play/chess" glyph="♞" tone="violet" />
-          <GameCard game="Quick rounds · 1–6" title="HAND CRICKET" description="Read the number, trust your instinct and build an innings." href="/play/cricket" glyph="🏏" tone="plum" />
-        </div>
+      <section className="member-welcome">
+        <div className="member-welcome-copy"><span className="home-kicker"><i /> YOUR FIASCO SPACE</span><div className="member-identity"><Link href="/profile" className="member-avatar"><Avatar id={user.avatar} size={54} /></Link><div><span className="home-eyebrow">{greeting()} · PLAYER</span><h1>{user.displayName}</h1><p>{home.college ?? "Independent player"} <span className="welcome-separator">/</span> Ready for your next game?</p></div></div></div>
+        <Link href="/play" className="btn btn-primary">Find a game <ArrowUpRight className="h-4 w-4" /></Link>
       </section>
-      <section className="rounded-2xl border border-violet/20 bg-violet/10 p-4">
-        <div className="mb-3 flex items-center gap-2"><Zap className="h-4 w-4 text-lavender" /><h2 className="text-sm font-black uppercase tracking-[.16em]">Quick match</h2></div>
-        <div className="grid grid-cols-2 gap-3"><QuickMatchButton game="chess" config={{ time: "10+0" }} label="♞ Chess 10+0" className="btn btn-primary w-full" locked={locked} /><QuickMatchButton game="cricket" config={{ overs: 2 }} label="🏏 Cricket · 2 overs" className="btn btn-ghost w-full" locked={locked} /></div>
-        {locked && <p className="mt-3 text-xs text-white/55">Verify your account to unlock ranked matchmaking.</p>}
+      {home.active && <Link href={`/match/${home.active.id}`} className="resume-panel"><div><span className="home-eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Your match is waiting.</h2><p>Jump back into your active game.</p></div><span className="btn btn-primary">Resume match <ArrowRight className="h-4 w-4" /></span></Link>}
+      <section className="home-section"><div className="home-section-heading"><div><span className="home-eyebrow">CHOOSE YOUR NEXT MOVE</span><h2>What are we playing?</h2></div><Link href="/play" className="home-section-link">All games <ArrowUpRight className="inline h-4 w-4" /></Link></div><Activities signedIn /><div className="home-quick"><div className="quick-match-heading"><Zap className="h-4 w-4" /><h3>Quick match</h3><span>JUMP RIGHT IN</span></div><div className="quick-match-actions"><QuickMatchButton game="chess" config={{ time: "10+0" }} label="Chess · 10+0" className="btn btn-primary w-full" locked={locked} /><QuickMatchButton game="cricket" config={{ overs: 2 }} label="Cricket · 2 overs" className="btn btn-ghost w-full" locked={locked} /></div>{locked && <p className="home-note">Verify your account to unlock ranked matchmaking.</p>}</div></section>
+      <section className="home-community-wrap"><div className="home-section-heading"><div><span className="home-eyebrow">YOUR PEOPLE</span><h2>What's happening?</h2></div><Link href="/community" className="home-section-link">Open community <ArrowUpRight className="inline h-4 w-4" /></Link></div><CommunityPreview /></section>
+      <section className="home-section"><div className="home-section-heading"><div><span className="home-eyebrow">THE COMPETITION</span><h2>Top chess players</h2></div><Link href="/leaderboard" className="home-section-link">Full rankings <ArrowUpRight className="inline h-4 w-4" /></Link></div>
+        {locked ? <p className="home-note">Verify your college membership to see the leaderboard.</p> : topPlayers.length ? <ol className="leaderboard-list">{topPlayers.map((player, index) => <li key={player.id} className="leaderboard-row"><span className="leaderboard-rank">{String(index + 1).padStart(2, "0")}</span><div className="leaderboard-player"><b>{player.displayName}</b><small>@{player.username}</small></div><span className="leaderboard-rating">Rating <b>{player.rating}</b></span></li>)}</ol> : <p className="home-note">No verified ranked chess players yet.</p>}
       </section>
-      <CommunityPreview />
-      <section className="card">
-        <div className="mb-3 flex items-center justify-between gap-3"><div><p className="eyebrow">The competition</p><h2 className="h-display mt-1 text-2xl">Top chess players</h2></div><Link href="/leaderboard" className="text-xs font-bold text-lavender">Full rankings <ArrowUpRight className="inline h-3 w-3" /></Link></div>
-        {locked ? <p className="text-sm text-muted">Verify your college membership to see the leaderboard.</p> : topPlayers.length ? <div className="space-y-2">{topPlayers.map((player, index) => <div key={player.id} className="flex items-center gap-3 rounded-xl bg-panel-2 px-3 py-2.5"><span className="h-7 w-7 rounded-lg bg-violet/20 text-center text-sm font-black leading-7 text-lavender">{index + 1}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{player.displayName}</p><p className="text-xs text-muted">@{player.username}</p></div><span className="font-black text-lavender">{player.rating}</span></div>)}</div> : <p className="text-sm text-muted">No verified ranked chess players yet.</p>}
-      </section>
+      <Footer signedIn />
     </div>
-  );
+  </main>;
 }
