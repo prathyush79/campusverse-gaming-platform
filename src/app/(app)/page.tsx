@@ -11,8 +11,8 @@ export const dynamic = "force-dynamic";
 const games = [
   { title: "Chess", subtitle: "Think ahead", href: "/play/chess", icon: "♞", tone: "chess" },
   { title: "Cricket", subtitle: "Read the game", href: "/play/cricket", icon: "🏏", tone: "cricket" },
-  { title: "Ludo", subtitle: "Roll. Race. Win.", href: "/play/ludo", icon: "🎲", tone: "ludo" },
-  { title: "Carrom", subtitle: "Aim for the pocket", href: "/play/carrom", icon: "◉", tone: "carrom" },
+  { title: "Ludo", subtitle: "Roll. Race. Win.", href: "/solo/ludo", icon: "🎲", tone: "ludo" },
+  { title: "Carrom", subtitle: "Aim for the pocket", href: "/solo/carrom", icon: "◉", tone: "carrom" },
 ];
 
 function Brand() {

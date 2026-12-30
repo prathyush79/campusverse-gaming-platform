@@ -13,3 +13,6 @@
 .home-game-carrom { background:linear-gradient(145deg,#b51b72,#4d103f);border-color:#c43b8b; }
 .home-invite { border:1px solid rgba(158,74,255,.24);background:radial-gradient(circle at 100% 50%,rgba(115,39,208,.23),transparent 45%),linear-gradient(120deg,rgba(52,20,91,.72),rgba(20,10,34,.9));box-shadow:inset 0 1px rgba(255,255,255,.05); }
 @media (min-width:640px){.home-hero{min-height:350px}.home-hero-art span:first-child{right:12%;top:2%}.home-hero-art span:last-child{right:8%;bottom:0}}
+
+/* FIASCO reference-inspired bottom navigation */
+@media (max-width:767px){nav[aria-label="Main"]{background:rgba(12,7,21,.94);border:1px solid rgba(174,101,255,.13);border-bottom:0;border-radius:1.6rem 1.6rem 0 0;box-shadow:0 -12px 42px rgba(0,0,0,.34)}nav[aria-label="Main"] a[aria-current="page"]{color:#c75cff}nav[aria-label="Main"] a[aria-current="page"]:before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 8px 8px;background:linear-gradient(90deg,#8c22ef,#dc4bff);box-shadow:0 0 14px rgba(180,54,255,.65)}}
